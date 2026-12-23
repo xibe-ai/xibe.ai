@@ -13,6 +13,7 @@ import { getComparePages, getAlternativePages, getGuidePages, type SeoPage } fro
 import { getContentPages } from "./pages";
 import { release, versionLabel } from "./release";
 import { site } from "./site";
+import { CLIPS } from "../scripts/demo-clips.mjs";
 import { wordmarkRows } from "./wordmark";
 import {
   type Line, L, frame, markdownLines, wrapText, wrap, bold, dim, accent, link, pad, padStart, vw,
@@ -136,6 +137,11 @@ function releaseLines(width = W): Line[] {
 const directive: Directive = (name, arg) => {
   if (name === "bench") return benchLines(["ready", "rss", "disk"], arg ? arg.split(",") : undefined);
   if (name === "release-table") return releaseLines();
+  // a recording can't play in a pager: say what it shows
+  if (name === "clip") {
+    const c = arg ? (CLIPS as Record<string, { title: string; caption?: string }>)[arg] : undefined;
+    return c ? [L(dim(`▶ recording: ${c.caption ?? c.title}`))] : [];
+  }
   return [];
 };
 

@@ -11,6 +11,7 @@
 //   … :::                         warning, caution, danger, important, info, hint
 //   :::release-table            → directive sentinel, rendered by DocBody
 //   :::bench claude,codex       → measured bars, xibe vs those tools (DocBody)
+//   :::clip <id>                → that clip shown in the page, playing in place (DocBody)
 //   ```lang                     → build-time syntax highlighting (lib/highlight)
 //   headings                    → stable unique ids + a self-link anchor
 //   external links              → open in a new tab, marked ↗
@@ -254,7 +255,7 @@ function build(): MD {
 
 let md: MD | null = null;
 
-const DIRECTIVE = /^:::(release-table|bench)(?:[ \t]+([a-z0-9, -]+?))?[ \t]*$/gm;
+const DIRECTIVE = /^:::(release-table|bench|clip)(?:[ \t]+([a-z0-9, -]+?))?[ \t]*$/gm;
 
 // directives become a placeholder paragraph: `@@directive:name[:arg]@@`
 export function preprocess(src: string): string {

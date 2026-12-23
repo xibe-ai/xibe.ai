@@ -13,6 +13,12 @@
 //             raw bytes · { done: true } wait for the scripted answer · { mark }
 //             name this moment for `expect`
 //   steps     scripted model turns for each message sent (see record-demo.mjs)
+//   pick      instead of steps, when the turns don't come in a fixed order:
+//             ({ turn, toolResults, has(text) }) → the step for this request
+//   subSteps  the turns of the subagent it starts
+//   files     { path: content } added to the project for this clip only
+//   caption   the line under the clip where a page shows it (:::clip <id>)
+//   poster    the mark whose screen stands there before it plays (default: the end)
 //   expect    [{ at: mark | "end", has: "text" | /re/ }]: must be on screen
 //   kitty     answer the kitty keyboard query (Ctrl+Tab, Shift+Enter need it)
 //   cols/rows terminal size (default 84×24), models: what the mock host lists
@@ -235,6 +241,95 @@ const shapeClip = (shape, title) => ({
 Object.assign(CLIPS, {
   "shape-stroke": shapeClip("stroke", "Shape: stroke"),
   "shape-fill": shapeClip("fill", "Shape: fill"),
+});
+
+// ── Background work (docs: /docs/background) ────────────────────────────────
+// Each clip brings its own slow script (`files`), so the wait is real. Their
+// model turns are picked from what the conversation holds (`pick`): a
+// background job reports back as a new message, which restarts the turn count.
+// `caption` is the line under the clip where the docs show it inline (:::clip),
+// `poster` the mark whose screen stands there before it plays (default: the end).
+const SLOW_SUITE = `#!/bin/sh
+# the integration suite: slow on purpose
+for t in login logout refresh expiry revoke rotate scope audit replay lockout; do
+  sleep 1.2
+  echo "test_$t ... ok"
+done
+echo
+echo "Ran 10 tests in 12.0s"
+echo
+echo "OK"
+`;
+const DEV_SERVER = `#!/bin/sh
+echo "dev server on http://localhost:5173"
+i=0
+while [ $i -lt 400 ]; do
+  i=$((i + 1))
+  sleep 0.6
+  echo "[dev] rebuilt auth/handler.py in $((18 + i * 7 % 30))ms"
+done
+`;
+// the same sentence record-demo.mjs knows a subagent's conversation by
+const FIND_CALLERS = "Find every call to fetch_remote in this repo and report it as file:line.";
+const BG = { cols: 92, rows: 26 };
+
+Object.assign(CLIPS, {
+  // Ctrl+B: stop waiting on a command. The queued question goes in, the
+  // command reports back when it ends.
+  "background-move": {
+    title: "Move a running command to the background", on: [{ keys: ["Ctrl+B"] }], ...BG,
+    caption: "A slow test run holds the turn up. A question is typed and queued, Ctrl+B moves the tests aside, the agent answers, and the tests report back when they finish.",
+    needs: "queued message goes in now",
+    files: { "tests/slow.sh": SLOW_SUITE },
+    pick: ({ toolResults, has }) =>
+      has("[background] job") ? { final: "The slow suite finished: 10 tests, all passing." }
+      : has("what does resolve") ? { final: "`resolve()` returns the user's token from `fetch_remote`. The slow suite is still running; I'll report when it ends." }
+      : toolResults === 0 ? { say: "Running the slow suite.", tools: [["shell", { command: "sh tests/slow.sh", display_description: "Run the slow suite" }]] }
+      : { final: "Done." },
+    keys: [{ wait: 400 }, { type: "run the slow tests", cps: 40 }, { wait: 150 }, { key: KEY.enter },
+      { wait: 7400, mark: "hint" },                       // the box offers ctrl+b after 3 s of waiting
+      { type: "what does resolve() do?", cps: 30 }, { wait: 1000, mark: "typing" }, { key: KEY.enter }, { wait: 1200, mark: "queued" },
+      { key: C("b") }, { wait: 1500, mark: "moved" }, { done: true },   // the answer to the question
+      { done: true }, { wait: 2600 }],                    // the suite ends and reports back
+    expect: [{ at: "hint", has: /ctrl\+b to background it/ }, { at: "typing", has: "then ctrl+b sends it now" },
+      { at: "moved", has: "moved to the background" }, { at: "moved", has: /You moved it to the background as proc-\d/ },
+      { at: "end", has: "BACKGROUND" }, { at: "end", has: "all passing" }],
+  },
+  // Ctrl+D: what is running, all of its output live, and stopping it.
+  "background-panel": {
+    title: "Background: watch it, read it, stop it", on: [{ keys: ["Ctrl+D"] },
+      { keys: ["Enter", "x", "Esc", "↑", "↓", "End", "/", "y"], context: ["Watch it", "Read all of its output", "Background (Ctrl+D)"] }], ...BG,
+    caption: "A dev server started in the background. The composer names it, Ctrl+D lists it, Enter opens all of its output live, and x twice stops it.",
+    poster: "panel",
+    needs: "The turn is waiting on",
+    files: { "scripts/dev.sh": DEV_SERVER },
+    steps: [{ say: "Starting it in the background.", tools: [["process_start", { command: "sh scripts/dev.sh" }]] },
+      { final: "The dev server is up at http://localhost:5173. It keeps running in the background." }],
+    keys: [{ wait: 400 }, ...say("start the dev server"), { wait: 1500, mark: "chip" },
+      { key: C("d") }, { wait: 2600, mark: "panel" }, { key: KEY.enter }, { wait: 3600, mark: "live" }, { key: KEY.esc }, { wait: 1100, mark: "back" },
+      { type: "x", cps: 2 }, { wait: 1300, mark: "confirm" }, { type: "x", cps: 2 }, { wait: 2000, mark: "stopped" }, { key: KEY.esc }, { wait: 700 }],
+    expect: [{ at: "chip", has: /↗ .*dev\.sh/ }, { at: "panel", has: /RUNNING IN THE BACKGROUND/i }, { at: "panel", has: "all output" },
+      { at: "live", has: "LIVE" }, { at: "live", has: "[dev] rebuilt" }, { at: "back", has: /RUNNING IN THE BACKGROUND/i },
+      { at: "confirm", has: "x again to stop" }, { at: "stopped", has: /FINISHED/i }, { at: "stopped", has: /stopped/ }],
+  },
+  // A subagent started in the background: go inside it, come back, get its report.
+  "background-subagent": {
+    title: "A subagent in the background", on: [], ...BG,
+    caption: "An explorer is started in the background. Ctrl+D lists it, Enter goes inside its conversation, Esc comes back, and its report arrives in the thread when it is done.",
+    needs: "The turn is waiting on",
+    pick: ({ toolResults, has }) =>
+      has("[background] subagent") ? { final: "The explorer is back: one call site, `auth/handler.py:6`, inside `resolve()`." }
+      : toolResults === 0 ? { say: "An explorer can look while we carry on.", tools: [["task", { agent_type: "explorer", background: true, prompt: FIND_CALLERS, display_description: "Find fetch_remote callers" }]] }
+      : { final: "It's looking in the background. Ask me anything meanwhile." },
+    subSteps: [{ ttft: 2600, say: "Searching for calls.", tools: [["grep", { pattern: "fetch_remote" }]] },
+      { ttft: 3200, say: "Reading the one caller.", tools: [["read", { path: "auth/handler.py" }]] },
+      { ttft: 3400, final: "One call site: `auth/handler.py:6` in `resolve()`. `net/remote.py` only defines it." }],
+    keys: [{ wait: 400 }, { type: "find who calls fetch_remote, in the background", cps: 40 }, { wait: 150 }, { key: KEY.enter }, { done: true },
+      { wait: 1000, mark: "started" }, { key: C("d") }, { wait: 2200, mark: "panel" }, { key: KEY.enter }, { wait: 3400, mark: "inside" },
+      { key: KEY.esc }, { wait: 1100, mark: "out" }, { done: true }, { wait: 2600 }],
+    expect: [{ at: "started", has: /Started in the background as sa-/ }, { at: "panel", has: /RUNNING IN THE BACKGROUND/i }, { at: "panel", has: "explorer" },
+      { at: "inside", has: "esc back" }, { at: "out", has: /↗ explorer/ }, { at: "end", has: "BACKGROUND" }, { at: "end", has: "one call site" }],
+  },
 });
 
 // Every thinking animation (maya's kThinkings), one clip each: the model takes

@@ -3,6 +3,9 @@ import { ReleaseTable } from "./ReleaseTable";
 import { BenchBars } from "./BenchBars";
 import { DocEnhance } from "./DocEnhance";
 import { ClipPeek } from "./ClipPeek";
+import { ClipFigure } from "./ClipFigure";
+import { ClipInline } from "./ClipInline";
+import { GLYPH_CSS } from "@/lib/replay";
 
 // Server component: the docs HTML is complete at build time — highlighted code,
 // copy buttons, heading anchors, and directive blocks (the release table is
@@ -13,12 +16,15 @@ const DIRECTIVES: Record<string, (arg?: string) => React.ReactNode> = {
   bench: (arg) => (
     <BenchBars metrics={["ready", "rss", "disk"]} only={arg ? arg.split(",").filter(Boolean) : undefined} />
   ),
+  clip: (arg) => <ClipFigure id={arg} />,
 };
 
 export function DocBody({ html }: { html: string }) {
   const parts = html.split(/<div data-directive="([a-z0-9,:-]+)"><\/div>/);
+  const inlineClips = /data-directive="clip:/.test(html);
   return (
     <div className="doc-body">
+      {inlineClips && <style dangerouslySetInnerHTML={{ __html: GLYPH_CSS }} />}
       {parts.map((p, i) =>
         i % 2 === 0 ? (
           p && <div key={i} className="doc-chunk" dangerouslySetInnerHTML={{ __html: p }} />
@@ -28,6 +34,7 @@ export function DocBody({ html }: { html: string }) {
       )}
       <DocEnhance />
       {/<[^>]+data-clip=/.test(html) && <ClipPeek />}
+      {inlineClips && <ClipInline />}
     </div>
   );
 }

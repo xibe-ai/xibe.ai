@@ -27,6 +27,7 @@ for (const f of fs.readdirSync(DOCS).filter((f) => f.endsWith(".md")).sort()) {
     const h = line.match(/^(#{2,6})\s+(.*)$/);
     if (h) { const level = h[1].length; sections = [...sections.slice(0, level - 2), h[2].replace(/\[\[([^\]]+)\]\]/g, "$1")]; continue; }
     for (const m of line.matchAll(/\]\(clip:([a-z0-9-]+)\)/g)) used.add(m[1]);
+    for (const m of line.matchAll(/^:::clip[ \t]+([a-z0-9-]+)/g)) used.add(m[1]);   // shown in the page
     for (const m of line.matchAll(/\[\[([^\]\n]+)\]\]/g)) {
       keys++;
       const id = clipFor(m[1], sections);

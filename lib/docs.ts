@@ -7,6 +7,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { renderMarkdown, type MdHeading } from "./markdown";
 import { applyTokens } from "./docs-tokens";
+import { CLIPS } from "../scripts/demo-clips.mjs";
 
 const DOCS_DIR = join(process.cwd(), "content", "docs");
 
@@ -73,8 +74,13 @@ function loadDoc(filename: string): Doc {
     html: md.html,
     headings: md.headings.filter((h) => h.level === 2 || h.level === 3),
     file: filename,
-    // raw markdown for copy-page / LLMs: clip links are a web-only effect, keep their text
-    source: `# ${data.title || slug}\n\n${desc ? desc + "\n\n" : ""}${content.replace(/^\s*#\s+.*\n/, "").trim().replace(/\[([^\]]+)\]\(clip:[a-z0-9-]+\)/g, "$1")}\n`,
+    // raw markdown for copy-page / LLMs: clips are a web-only effect. A clip
+    // link keeps its text, a clip shown in the page becomes what it shows.
+    source: `# ${data.title || slug}\n\n${desc ? desc + "\n\n" : ""}${content.replace(/^\s*#\s+.*\n/, "").trim().replace(/\[([^\]]+)\]\(clip:[a-z0-9-]+\)/g, "$1")
+      .replace(/^:::clip[ \t]+([a-z0-9-]+)[ \t]*$/gm, (_m: string, id: string) => {
+        const c = (CLIPS as Record<string, { title: string; caption?: string }>)[id];
+        return c ? `_Recording: ${c.caption ?? c.title}_` : "";
+      })}\n`,
   };
 }
 

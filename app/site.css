@@ -743,6 +743,26 @@ kbd.clip-ref { text-underline-offset: 5px; }
 .clip-peek[data-loading] .replay-grid { min-height: 8em; }
 @media (prefers-reduced-motion: reduce) { .clip-peek { box-shadow: none; } }
 
+/* ── clips shown in the page (:::clip, ClipFigure + ClipInline) ──────────── */
+/* the same window as the hover clip, in the flow of the text: a title line,
+   the terminal, a line of progress, and a caption that says what happens */
+.clip-fig { margin: calc(var(--line) * 1.25) 0 calc(var(--line) * 1.5); }
+.clip-fig-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--text-faint); line-height: 1.5; }
+.clip-fig-title { color: var(--text); font-weight: 700; }
+.clip-fig-len::before { content: "· "; }
+.clip-fig-btn { margin-left: auto; padding: 0 2px; cursor: pointer; background: none; border: 0; color: var(--text-dim); font: inherit;
+  text-decoration: underline dotted var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.clip-fig-btn:hover, .clip-fig-btn:focus-visible { color: var(--accent); outline: none; }
+.clip-fig .replay-screen { padding: 10px 10px 10px 12px; }
+.clip-fig .replay-grid { --sb: 0px; overflow: hidden; }
+/* once the recording is in, it takes the place of the server-rendered screen */
+.clip-fig[data-loaded] .replay-grid[data-for] { display: none !important; }
+.clip-fig-bar { height: 2px; background: color-mix(in srgb, var(--border) 60%, transparent); }
+.clip-fig-bar > i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
+.clip-fig:not([data-loaded]) .clip-fig-bar > i { transform: scaleX(1); opacity: .35; }
+.clip-fig figcaption { margin-top: 8px; color: var(--text-faint); font-size: var(--fs-sm); line-height: 1.6; }
+@media (max-width: 720px) { .clip-fig .replay-screen { padding: 6px 4px 6px 6px; } .clip-fig-len { display: none; } }
+
 /* ── demo terminal (ReplayTerminal) ───────────────────────────────────── */
 .replay { position: relative; border: 1px solid var(--border); background: var(--replay-bg); contain: layout style; isolation: isolate;
   /* xibe's own Flexoki Dark / Flexoki Light terminal colours, per site theme */

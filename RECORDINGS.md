@@ -54,5 +54,18 @@ XIBE_BIN=~/src/agentty/build/xibe …     # record an unreleased build
 3. Any `[[key]]` it lists in `on` now plays it. To mark a phrase in the docs
    (xibe repo, `docs/website/*.md`), write `[the model picker](clip:model-picker)`.
    An unrecorded clip renders as plain text, never as a broken link.
+4. To show it in the page itself, put `:::clip <id>` on its own line. It gets
+   the clip's `title` above and its `caption` below, shows one screen before
+   it plays (the `poster` mark, else the last screen; this is in the HTML, so
+   it is there without JS), plays when it scrolls into view and has a
+   play/pause button. `node scripts/check-inline-clips.mjs <url>` checks a
+   page's inline clips in a headless browser.
+
+A clip that needs more than the shared project brings `files` (a slow script,
+a dev server). One whose model turns don't come in a fixed order (a background
+job reports back as a new message) gives `pick({ turn, toolResults, has })`
+instead of `steps`, and `subSteps` for its subagent.
+`node scripts/clip-marks.mjs <screen.json>` prints a recording's screen at each
+mark, which is what the `expect` checks see.
 
 Run `node scripts/clips-coverage.mjs` to see which keys still have no clip.

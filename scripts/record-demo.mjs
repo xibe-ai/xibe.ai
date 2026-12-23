@@ -93,6 +93,8 @@ W("tests/__init__.py", "");
 W("config.json", JSON.stringify({ service: "auth", cache: { backend: "memory", ttl_seconds: 300 }, remote: { url: "https://tokens.internal", timeout_ms: 800 } }, null, 2) + "\n");
 W("README.md", `# auth\n\nResolves a user's auth token. Tokens come from the remote token service\n(\`net.remote.fetch_remote\`); \`auth.token_cache.TokenCache\` keeps them in memory.\n\n    python3 -m unittest\n`);
 W(".gitignore", "__pycache__/\n");
+// a clip's own files (a slow test script, a dev server): only that clip has them
+for (const [p, s] of Object.entries(CLIP?.files ?? {})) W(p, s);
 W("tests/test_handler.py", `import unittest
 
 from auth.handler import resolve
@@ -242,9 +244,14 @@ async function respond(res, messages) {
   const turn = messages.slice(lastUser + 1).filter((m) => m.role === "assistant").length;
   const text = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((p) => p.text || "").join("") : "");
   const sub = messages.some((m) => m.role === "user" && text(m.content).includes(SUBAGENT_PROMPT));
-  const script = sub ? SUB_STEPS : CLIP ? CLIP.steps ?? [{ final: "Done." }] : STEPS;
-  const step = script[Math.min(turn, script.length - 1)];
+  const script = sub ? CLIP?.subSteps ?? SUB_STEPS : CLIP ? CLIP.steps ?? [{ final: "Done." }] : STEPS;
   const toolResults = messages.filter((m) => m.role === "tool").length;
+  // A clip whose turns don't come in a fixed order (a background job reports
+  // back as a new message, which restarts the count) picks its step from what
+  // the conversation holds: pick({ turn, has(text), toolResults }) → a step.
+  const all = messages.map((m) => text(m.content)).join("\n");
+  const picked = !sub && CLIP?.pick ? CLIP.pick({ turn, toolResults, has: (s) => all.includes(s) }) : null;
+  const step = picked ?? script[Math.min(turn, script.length - 1)];
   // a step's own `ttft` holds the thinking row on screen (the thinking clips)
   await sleep(step.ttft ?? MODEL_TTFT_MS);
   send(res, chunk({ role: "assistant", content: "" }));
@@ -255,7 +262,7 @@ async function respond(res, messages) {
   if (step.final) {
     await streamText(res, step.final);
     send(res, chunk({}, "stop"));
-    if (step === script.at(-1) && !sub) setTimeout(() => { answered++; finished(); }, CLIP ? 300 : 2500);
+    if ((picked || step === script.at(-1)) && !sub) setTimeout(() => { answered++; finished(); }, CLIP ? 300 : 2500);
   } else {
     // a batch of calls, each with its own index; arguments stream in so the
     // cards fill live

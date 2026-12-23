@@ -283,6 +283,18 @@
     "schemes": {
       "version": "0.9.83",
       "recorded": "2026-12-15"
+    },
+    "background-move": {
+      "version": "0.9.83",
+      "recorded": "2026-12-23"
+    },
+    "background-panel": {
+      "version": "0.9.83",
+      "recorded": "2026-12-23"
+    },
+    "background-subagent": {
+      "version": "0.9.83",
+      "recorded": "2026-12-23"
     }
   },
   "agentty": "0.9.77",

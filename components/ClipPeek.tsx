@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { GLYPH_CSS, styleRule, type Screen } from "@/lib/replay";
+import { loadClip as load, rowHtml as segsHtml, siteTheme, timeline, type Clip } from "@/lib/clip-load";
 
 /**
  * ClipPeek — hover (or focus, or tap) anything marked data-clip in the docs
@@ -11,38 +11,7 @@ import { GLYPH_CSS, styleRule, type Screen } from "@/lib/replay";
  * moment you leave. One delegated listener; nothing runs until you hover.
  */
 
-type Clip = { screen: Screen; prefix: string; names: string[] };
-
-const cache = new Map<string, Promise<Clip>>();
-let sheetSeq = 0;
-let glyphsIn = false;
-
-function addCss(css: string) {
-  const el = document.createElement("style");
-  el.textContent = css;
-  document.head.append(el);
-}
-
-function load(id: string, theme: "dark" | "light"): Promise<Clip> {
-  const key = `${id}-${theme}`;
-  if (!cache.has(key)) {
-    cache.set(key, fetch(`/clips/${id}${theme === "light" ? "-light" : ""}.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((screen: Screen) => {
-        if (!glyphsIn) { addCss(GLYPH_CSS); glyphsIn = true; }
-        const prefix = `k${++sheetSeq}_`;
-        addCss(screen.styles.map((st, n) => styleRule(n, st, prefix)).join(""));
-        const names = screen.classes.map(([s, g]) => (g ? `${prefix}${s} g g${g}` : `${prefix}${s}`));
-        return { screen, prefix, names };
-      })
-      .catch((e) => { cache.delete(key); throw e; }));
-  }
-  return cache.get(key)!;
-}
-
 const STD_COLS = 84, STD_ROWS = 24;   // the docs clips' standard size (scripts/demo-clips.mjs SIZE)
-const siteTheme = () => (document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 export function ClipPeek() {
   useEffect(() => {
@@ -71,9 +40,7 @@ export function ClipPeek() {
       for (let y = top; y < top + s.rows; y++) html += `<div>${rows[y] ?? ""}</div>`;
       grid.innerHTML = html;
     };
-    const rowHtml = (clip: Clip, segs: [number, number, string, number][]) =>
-      segs.map(([c, w, t, ci]) =>
-        `<span class="${clip.names[ci]}" style="left:${(c * 0.6).toFixed(1)}em;width:${(w * 0.6).toFixed(1)}em">${esc(t)}</span>`).join("");
+    const rowHtml = segsHtml;
 
     const play = (clip: Clip, my: number) => {
       const s = clip.screen;
@@ -95,9 +62,7 @@ export function ClipPeek() {
       }
       grid.style.color = s.fg ?? "";
       grid.style.background = s.bg ?? "";
-      const due = new Float64Array(s.frames.length);
-      for (let n = 1, acc = 0; n < s.frames.length; n++) due[n] = acc += s.frames[n][0];
-      const end = (due[s.frames.length - 1] * 1000) / s.fps;
+      const { due, end } = timeline(s);
       let rows: (string | undefined)[] = [];
       let i = 0, t0 = performance.now();
       const apply = (n: number) => { for (const [y, segs] of s.frames[n][1]) rows[y] = rowHtml(clip, segs); };
