@@ -57,9 +57,15 @@ XIBE_BIN=~/src/agentty/build/xibe …     # record an unreleased build
 4. To show it in the page itself, put `:::clip <id>` on its own line. It gets
    the clip's `title` above and its `caption` below, shows one screen before
    it plays (the `poster` mark, else the last screen; this is in the HTML, so
-   it is there without JS), plays when it scrolls into view and has a
-   play/pause button. `node scripts/check-inline-clips.mjs <url>` checks a
+   it is there without JS), plays when it scrolls into view, and has play/pause,
+   restart and a progress line you can click, drag, or step with the arrow
+   keys. On a phone it is shown with readable letters and pans sideways; "fit"
+   shows the whole screen. `node scripts/check-inline-clips.mjs <url>` checks a
    page's inline clips in a headless browser.
+
+`node scripts/check-links.mjs` (after `next build`) lists every dead page link
+and `#anchor` in the built site; deploy.sh runs it and reports, without
+blocking the deploy.
 
 A clip that needs more than the shared project brings `files` (a slow script,
 a dev server). One whose model turns don't come in a fixed order (a background

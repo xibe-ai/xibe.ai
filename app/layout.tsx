@@ -8,6 +8,7 @@ import { Shortcuts } from "@/components/Shortcuts";
 import { Prefetch } from "@/components/Prefetch";
 import { Warm } from "@/components/Warm";
 import { StatusLine } from "@/components/StatusLine";
+import { Scrollers } from "@/components/Scrollers";
 import { site } from "@/lib/site";
 import { seoDescription } from "@/lib/seo";
 import { stats } from "@/lib/stats";
@@ -165,12 +166,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={jetbrainsMono.variable} suppressHydrationWarning>
       <head>
-        {/* Set the theme before first paint to avoid a flash. Dark, unless
-            you chose light with the toggle (localStorage). The OS setting is
-            not consulted. A tiny blocking script so there's no FOUC. */}
+        {/* Set the theme before first paint to avoid a flash: the one you
+            chose (localStorage), else the system's light or dark. A tiny
+            blocking script so there's no FOUC; until a choice is made the
+            page follows the system setting when it changes. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){var t='dark',d=document.documentElement;try{if(localStorage.getItem('theme')==='light')t='light';var s=localStorage.getItem('scheme-css');if(s){d.style.cssText=s;d.classList.add('has-scheme');}}catch(e){}d.setAttribute('data-theme',t);})();`,
+            __html: `(function(){var d=document.documentElement,m=window.matchMedia&&matchMedia('(prefers-color-scheme: light)'),c=null;try{c=localStorage.getItem('theme');var s=localStorage.getItem('scheme-css');if(s){d.style.cssText=s;d.classList.add('has-scheme');}}catch(e){}d.setAttribute('data-theme',c==='light'||c==='dark'?c:m&&m.matches?'light':'dark');if(m&&m.addEventListener)m.addEventListener('change',function(e){try{if(localStorage.getItem('theme'))return;}catch(x){}d.setAttribute('data-theme',e.matches?'light':'dark');});})();`,
           }}
         />
         <script
@@ -195,6 +197,7 @@ export default function RootLayout({
         <Shortcuts />
         <Prefetch />
         <Warm />
+        <Scrollers />
         <StatusLine />
       </body>
     </html>

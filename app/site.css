@@ -21,7 +21,9 @@
   --accent-hover: #e47da8;/* magenta-300 */
   --link-line: color-mix(in srgb, var(--accent) 70%, transparent); /* ink link, accent-tinted underline */
   --cyan: #3aa99f;        /* cyan-400 */
-  --c-path: #3aa99f; --c-cmd: #879a39; --c-env: #d0a215; --c-sym: #4385be; --c-val: #da702c; --c-head: #3aa99f;
+  /* inline-code inks sit on the --bg-elev chip: each is 4.5:1 or better there
+     (blue and orange are the 300 shades; the 400s were 3.8 and 4.5) */
+  --c-path: #3aa99f; --c-cmd: #879a39; --c-env: #d0a215; --c-sym: #66a0c8; --c-val: #ec8b49; --c-head: #3aa99f;
   --tip: #879a39;         /* green-400 */
   --warn: #d0a215;        /* yellow-400 */
   --on-accent: #100f0f;
@@ -40,10 +42,11 @@
   /* reading text (docs, blog, compare): a half size up from the chrome, at
      ~77 columns, so the column stays --measure wide but the letters are larger */
   --fs-read: 13.5px; --fs-read-code: 12.5px; --fs-h2: 16px; --fs-h3: 14.5px; --fs-lead: 14px;
-  --hl-foreground: #cecdc3; --hl-token-comment: #6f6e69; --hl-token-keyword: #ce5d97;
-  --hl-token-string: #3aa99f; --hl-token-string-expression: #879a39; --hl-token-function: #4385be;
+  /* code-block inks sit on --bg-soft: comments 4.7:1, functions 6.1:1 */
+  --hl-foreground: #cecdc3; --hl-token-comment: #878580; --hl-token-keyword: #ce5d97;
+  --hl-token-string: #3aa99f; --hl-token-string-expression: #879a39; --hl-token-function: #66a0c8;
   --hl-token-constant: #da702c; --hl-token-parameter: #cecdc3; --hl-token-punctuation: #878580;
-  --hl-token-link: #4385be;
+  --hl-token-link: #66a0c8;
 }
 html[data-theme="light"] {
   color-scheme: light;
@@ -54,17 +57,19 @@ html[data-theme="light"] {
   --border-soft: #e6e4d9; /* base-100 */
   --text: #100f0f;        /* black · 18.6:1 */
   --text-dim: #403e3c;    /* base-800 · 10.4:1 — prose */
-  --text-faint: #6f6e69;  /* base-600 · 5.0:1 — labels, meta */
+  --text-faint: #696863;  /* a shade under base-600 · 5.3:1, and 4.8:1 on --bg-soft — labels, meta */
   --accent: #a02f6f;      /* magenta-600 · 6.5:1 */
   --accent-hover: #87285e;/* magenta-700 */
-  --cyan: #24837b;        /* cyan-600 */
-  --c-path: #24837b; --c-cmd: #66800b; --c-env: #ad8301; --c-sym: #205ea6; --c-val: #bc5215; --c-head: #24837b;
+  --cyan: #1c6c66;        /* cyan-700 */
+  /* the 700 shades (yellow a step further): 4.5:1 or better on the --bg-elev
+     chip, where the 600s were 2.7 to 3.8 */
+  --c-path: #1c6c66; --c-cmd: #536907; --c-env: #7e5f01; --c-sym: #205ea6; --c-val: #9d4310; --c-head: #1c6c66;
   --tip: #536907;         /* green-700 */
   --warn: #8e6b01;        /* yellow-700 */
   --on-accent: #fffcf0;
-  --hl-foreground: #1c1b1a; --hl-token-comment: #9f9d96; --hl-token-keyword: #a02f6f;
-  --hl-token-string: #24837b; --hl-token-string-expression: #66800b; --hl-token-function: #205ea6;
-  --hl-token-constant: #bc5215; --hl-token-parameter: #1c1b1a; --hl-token-punctuation: #6f6e69;
+  --hl-foreground: #1c1b1a; --hl-token-comment: #696863; --hl-token-keyword: #a02f6f;
+  --hl-token-string: #1c6c66; --hl-token-string-expression: #536907; --hl-token-function: #205ea6;
+  --hl-token-constant: #9d4310; --hl-token-parameter: #1c1b1a; --hl-token-punctuation: #696863;
   --hl-token-link: #205ea6;
 }
 
@@ -87,8 +92,14 @@ body {
   text-rendering: optimizeLegibility;
 }
 ::selection { background: var(--text); color: var(--bg); }
-:focus-visible { outline: 1px solid var(--text); outline-offset: 2px; }
-:is(a, button):focus-visible { outline: 0; background: var(--text); color: var(--bg); text-decoration: none; }
+/* keyboard focus. Links and buttons go inverse-video, like a terminal's
+   selection; everything else gets a ring. !important because the paint must
+   win over whatever a component sets (a link's own colour on the same ink as
+   the highlight made the focused link a blank block) */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(a, button, summary):focus-visible { outline: 0; background: var(--text) !important; color: var(--bg) !important; text-decoration: none; opacity: 1; }
+:is(a, button, summary):focus-visible :not(i) { color: inherit !important; background: none; box-shadow: none; border-color: currentColor; opacity: 1; }
+:is(a, button, summary):focus-visible::before, :is(a, button, summary):focus-visible::after { color: inherit !important; }
 h1, h2, h3, h4 { font-weight: 700; line-height: 1.3; color: var(--text); margin: 0; }
 p, ul, ol { margin: 0 0 14px; }
 a { color: var(--text); text-decoration: underline; text-decoration-color: var(--link-line); text-underline-offset: 3px; text-decoration-thickness: 1px; }
@@ -99,7 +110,7 @@ code, kbd, pre { font-family: var(--mono); }
 button { font: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; left: -9999px; }
-.skip:focus { left: var(--gutter); top: 8px; z-index: 200; background: var(--bg); padding: 6px 10px; border: 1px solid var(--border); }
+.skip:focus { left: var(--gutter); top: 8px; z-index: 200; padding: 6px 10px; background: var(--text); color: var(--bg); text-decoration: none; }
 
 * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
 *::-webkit-scrollbar { width: 8px; height: 8px; }
@@ -116,19 +127,20 @@ button { font: inherit; color: inherit; }
 .wrap { width: 100%; padding: 0 24px 0 var(--gutter); }
 .nav-inner { display: flex; align-items: center; gap: 22px; }
 /* the header reads a step larger than the chrome it sits beside */
-.brand { display: flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; font-weight: 700; font-size: calc(var(--fs-base) + 1.5px); }
+.brand { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--text); text-decoration: none; font-weight: 700; font-size: calc(var(--fs-base) + 1.5px); }
 .brand:hover { color: var(--text); }
 .brand-mark { color: var(--accent); }
 /* the version in a box, like a tag: a hairline rectangle, no fill */
 .brand-ver { font-size: var(--fs-xs); color: var(--text-dim); font-weight: 400; line-height: 1; padding: 3px 5px; border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 .page-weight { margin-left: -14px; font-size: var(--fs-xs); color: var(--text-faint); white-space: nowrap; cursor: default; }
 .page-weight::before { content: "·"; margin-right: 8px; color: var(--border); }
-@media (max-width: 900px) { .page-weight { display: none; } }
+@media (max-width: 1080px) { .page-weight { display: none; } }
 .nav-links { display: flex; gap: 16px; }
 .nav-links a { position: relative; }
 .nav-links a[aria-current] { color: var(--text); }
 .mobile-menu-links a { text-transform: lowercase; }
 .nav-links a[aria-current]::before { content: ">"; position: absolute; right: 100%; margin-right: .6ch; color: var(--accent); }
+.nav-links a[aria-current]:focus-visible::before { color: var(--accent) !important; }   /* it sits outside the highlight */
 .nav-links a, .nav-cta a, .cmdk-trigger {
   color: var(--text-faint); text-decoration: none; font-size: calc(var(--fs-sm) + 1px); white-space: nowrap; text-transform: lowercase;
 }
@@ -148,9 +160,10 @@ button { font: inherit; color: inherit; }
 .nav-toggle:hover { color: var(--text); }
 .mobile-util kbd { margin-left: 1ch; font-size: var(--fs-xs); color: var(--text-faint); border: 1px solid var(--border); padding: 0 5px; }
 
-/* the full header needs ~1080px; narrower, it folds into the menu (which has
-   search, themes and the light toggle) instead of running off the edge */
-@media (max-width: 1080px) {
+/* the full header needs ~1080px with the page weight beside the logo, ~840px
+   without it: the weight goes first, and under 900px the links fold into the
+   menu (which has search and themes) instead of running off the edge */
+@media (max-width: 900px) {
   .nav-links, .nav-cta { display: none; }
   .nav-toggle { display: inline-flex; }
 }
@@ -288,7 +301,7 @@ pre.code .line.cmd::before { content: "$ "; margin-left: calc(var(--hang) * -1);
 .codeblock.run .codeblock-head span { color: var(--text-faint); }
 @media (max-width: 720px) { .codeblock { margin-left: 0; } .doc-body :is(ul, ol) { padding-left: 2ch; } }
 .codeblock-copy {
-  height: 22px; padding: 0 8px; cursor: pointer; background: none;
+  height: 24px; padding: 0 8px; cursor: pointer; background: none;
   border: 0; color: var(--text-faint); font-size: var(--fs-xs);
 }
 .codeblock-copy:hover { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
@@ -316,14 +329,14 @@ pre.code .line.cmd::before { content: "$ "; margin-left: calc(var(--hang) * -1);
      nothing in a cell can widen the table past the column (see td code) */
   .doc-body .tablewrap { overflow-x: visible; }
   .doc-body table { table-layout: auto; max-width: 100%; }
-  .doc-body thead th { position: sticky; top: var(--nav-h); z-index: 1; background: var(--bg); box-shadow: inset 0 -1px 0 var(--border); }
+  .doc-body thead :is(th, td) { position: sticky; top: var(--nav-h); z-index: 1; background: var(--bg); box-shadow: inset 0 -1px 0 var(--border); }
 }
 table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .doc-body table { font-size: var(--fs-read-code); line-height: 1.6; }
 th, td { text-align: left; padding: 8px 20px 8px 0; border-bottom: 1px solid var(--border-soft); vertical-align: top; font-variant-numeric: tabular-nums; }
 :is(th, td):last-child { padding-right: 0; }
 :is(th, td).num { text-align: right; }
-thead th { color: var(--text-faint); font-weight: 400; border-bottom-color: var(--border); }
+thead :is(th, td) { color: var(--text-faint); font-weight: 400; border-bottom-color: var(--border); }
 tbody tr:last-child td { border-bottom: 0; }
 td.mono, th.mono { white-space: nowrap; }
 td.hash { font-size: var(--fs-xs); color: var(--text-faint); }
@@ -389,6 +402,7 @@ td .win { color: var(--text); }
 .cta-links { display: flex; gap: 20px; font-size: var(--fs-sm); }
 .related { margin-top: 40px; }
 .related ul { padding-left: 18px; }
+.related a { display: inline-block; padding: 4px 0; }
 
 /* ── benchmark bars ───────────────────────────────────────────────────── */
 .bench { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
@@ -438,6 +452,7 @@ td .bench-range { display: block; }
   position: absolute; left: var(--gutter); top: calc(var(--nav-h) + 24px); min-width: 30ch;
   padding: 14px 18px; background: var(--bg); border: 1px solid var(--border); font-size: var(--fs-sm);
 }
+.keys:focus { outline: 0; }
 .keys-title { margin: 0 0 10px; color: var(--text-faint); }
 .keys dl { display: grid; grid-template-columns: 9ch auto; gap: 2px 16px; margin: 0; }
 .keys dt, .keys dd { margin: 0; }
@@ -455,26 +470,43 @@ td .bench-range { display: block; }
 
 /* ── changelog as git log ─────────────────────────────────────────────── */
 .gitlog { list-style: none; padding: 0; margin: 0 0 40px; font-size: var(--fs-sm); display: grid; grid-template-columns: 2ch max-content 11ch minmax(0, 1fr) max-content; column-gap: 12px; }
-.gitlog li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: 2px 0; position: relative; align-items: baseline; }
-.gitlog a { text-decoration: none; color: var(--c-env); white-space: nowrap; }
-.gitlog a:hover { text-decoration: underline; }
+.gitlog li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; position: relative; }
+.gitlog li[hidden], section.rel[hidden] { display: none; }
+/* the whole row is the link to its release: 25px tall, one under the other */
+.gitlog a { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; padding: 3px 0; text-decoration: none; color: var(--text-dim); }
+.gitlog a:hover .gl-title { color: var(--accent); }
+.gitlog a:hover .gl-tag { text-decoration: underline; }
+.gl-tag { color: var(--c-env); white-space: nowrap; }
 .gitlog time { color: var(--text-faint); font-variant-numeric: tabular-nums; }
-.gitlog .gl-title { color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* a long title wraps onto a second line instead of being cut */
+.gitlog .gl-title { color: var(--text-dim); text-wrap: pretty; overflow-wrap: anywhere; }
+.gitlog kbd { border: 1px solid var(--border); padding: 0 4px; font-size: var(--fs-xs); color: var(--text); white-space: nowrap; }
 /* the graph rail: a * per release, joined by a line, like git log --graph */
 .gl-graph { color: var(--accent); text-align: center; position: relative; }
 .gitlog li:not(:last-child) .gl-graph::after { content: ""; position: absolute; left: 50%; top: 1.15em; height: calc(100% + 0.25em); border-left: 1px solid var(--border); }
-.gl-deco { color: var(--c-env); opacity: .75; }
+.gl-deco { color: var(--c-env); }
 .gl-head { color: var(--c-path); font-weight: 600; }
 .gl-stat { display: flex; gap: 8px; font-variant-numeric: tabular-nums; color: var(--text-faint); }
 .gl-add { color: var(--c-cmd); }
 .gl-chg { color: var(--c-env); }
 .gl-fix { color: var(--c-sym); }
+.gl-filter { display: flex; align-items: baseline; gap: 1ch; margin: 0 0 12px; padding: 0 0 6px; border-bottom: 1px solid var(--border-soft); font-size: var(--fs-sm); color: var(--text-faint); }
+.gl-filter label { color: var(--accent); }
+.gl-filter input { flex: 1; min-width: 0; padding: 4px 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.gl-filter input::placeholder { color: var(--text-faint); }
+.gl-filter input::-webkit-search-cancel-button { display: none; }
+.gl-filter:focus-within { border-bottom-color: var(--accent); }
+.gl-count { white-space: nowrap; }
+.changelog-page section.rel:first-of-type > :first-child { margin-top: 0; }
+/* the log is a table of one-line titles: it may run wider than the prose column */
+.changelog-page :is(.gitlog, .gl-filter) { width: min(880px, calc(100vw - var(--gutter) - 24px)); }
 @media (max-width: 720px) {
   .gitlog { grid-template-columns: 2ch max-content minmax(0, 1fr); }
-  .gitlog li { row-gap: 0; }
+  .gitlog a { row-gap: 0; padding: 6px 0; }
   .gitlog time { grid-column: 3; }
   .gitlog .gl-title { grid-column: 2 / -1; }
   .gitlog .gl-stat { display: none; }
+  .gl-filter input { font-size: 16px; }   /* under 16px iOS zooms the page when the field focuses */
 }
 
 /* ── blog ─────────────────────────────────────────────────────────────── */
@@ -727,7 +759,8 @@ body:has(.statusline) { padding-bottom: 22px; }
    phrase gets the same dotted line, so "this one moves" reads at a glance */
 .clip-ref { cursor: help; text-decoration: underline dotted var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
 kbd.clip-ref { text-underline-offset: 5px; }
-.clip-ref:hover, .clip-ref:focus-visible { color: var(--accent); outline: none; }
+.clip-ref:hover { color: var(--accent); }
+.clip-ref:focus-visible { color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px; }
 .clip-peek {
   position: fixed; z-index: 250; width: 560px; max-width: calc(100vw - 16px);
   background: var(--replay-bg, var(--bg)); border: 1px solid var(--border);
@@ -737,6 +770,9 @@ kbd.clip-ref { text-underline-offset: 5px; }
 .clip-peek-head { display: flex; gap: 6px; align-items: baseline; padding: 6px 12px 0; font-size: var(--fs-xs); color: var(--text-faint); font-weight: 700; }
 .clip-peek-mark { color: var(--accent); }
 .clip-peek-title { font-weight: 400; }
+/* a tap opened it, so a tap closes it: the button is there on touch screens only */
+.clip-peek-close { display: none; margin-left: auto; padding: 8px 0 8px 16px; margin-block: -8px; background: none; border: 0; cursor: pointer; color: var(--text-dim); font: inherit; font-weight: 400; }
+@media (hover: none) { .clip-peek-close { display: block; } }
 .clip-peek-term { border: 0; }
 .clip-peek .replay-screen { padding: 8px 10px 10px 12px; }
 .clip-peek .replay-grid { --sb: 0px; overflow: hidden; }
@@ -750,18 +786,34 @@ kbd.clip-ref { text-underline-offset: 5px; }
 .clip-fig-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 6px; font-size: var(--fs-sm); color: var(--text-faint); line-height: 1.5; }
 .clip-fig-title { color: var(--text); font-weight: 700; }
 .clip-fig-len::before { content: "· "; }
-.clip-fig-btn { margin-left: auto; padding: 0 2px; cursor: pointer; background: none; border: 0; color: var(--text-dim); font: inherit;
+.clip-fig-ctl { margin-left: auto; display: flex; gap: 14px; }
+.clip-fig-btn { padding: 0 2px; cursor: pointer; background: none; border: 0; color: var(--text-dim); font: inherit;
   text-decoration: underline dotted var(--accent); text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.clip-fig-btn:hover, .clip-fig-btn:focus-visible { color: var(--accent); outline: none; }
+.clip-fig-btn:hover { color: var(--accent); }
 .clip-fig .replay-screen { padding: 10px 10px 10px 12px; }
 .clip-fig .replay-grid { --sb: 0px; overflow: hidden; }
+/* a frame too narrow for readable letters (ClipInline sets data-zoom): the
+   screen keeps 10px letters and pans sideways instead of shrinking to 6px */
+.clip-fig[data-zoom] .replay-screen { overflow-x: auto; overscroll-behavior-x: contain; }
+.clip-fig[data-zoom] .replay-grid { --cw: 6px; width: calc(var(--cols) * var(--cw)); }
 /* once the recording is in, it takes the place of the server-rendered screen */
 .clip-fig[data-loaded] .replay-grid[data-for] { display: none !important; }
-.clip-fig-bar { height: 2px; background: color-mix(in srgb, var(--border) 60%, transparent); }
+/* the progress line: 2px to look at, 24px to click or drag (it overlaps the
+   screen's bottom padding and the caption's top margin, nothing readable) */
+.clip-fig-bar { position: relative; height: 2px; background: color-mix(in srgb, var(--border) 60%, transparent); }
+.clip-fig-bar[role="slider"] { z-index: 3; height: 24px; margin: -11px 0; padding: 11px 0; background-clip: content-box; cursor: pointer; touch-action: none; }
+.clip-fig-bar[role="slider"]:hover, .clip-fig-bar[role="slider"]:focus-visible { padding: 10px 0; }
+.clip-fig-bar[role="slider"]:focus-visible { outline-offset: -6px; }
 .clip-fig-bar > i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; }
 .clip-fig:not([data-loaded]) .clip-fig-bar > i { transform: scaleX(1); opacity: .35; }
 .clip-fig figcaption { margin-top: 8px; color: var(--text-faint); font-size: var(--fs-sm); line-height: 1.6; }
-@media (max-width: 720px) { .clip-fig .replay-screen { padding: 6px 4px 6px 6px; } .clip-fig-len { display: none; } }
+@media (max-width: 720px) {
+  .clip-fig .replay-screen { padding: 6px 4px 6px 6px; } .clip-fig-len { display: none; }
+  /* the title keeps its line; the controls sit on the next, under it */
+  .clip-fig-head { flex-wrap: wrap; row-gap: 2px; }
+  .clip-fig-title { flex: 1; }
+  .clip-fig-ctl { flex-basis: 100%; margin-left: 0; padding-left: calc(1ch + 8px); }
+}
 
 /* ── demo terminal (ReplayTerminal) ───────────────────────────────────── */
 .replay { position: relative; border: 1px solid var(--border); background: var(--replay-bg); contain: layout style; isolation: isolate;
@@ -830,23 +882,44 @@ html[data-theme="light"] .replay-grid[data-for="light"]:not([data-live]) { displ
 
 /* ── phone ────────────────────────────────────────────────────────────── */
 @media (max-width: 720px) {
-  /* phones read closer to the eye: one step down across the board */
+  /* a phone is read at arm's length like anything else: the same sizes as the
+     desktop or a touch larger, never smaller (they were a step down, 10-12px) */
   :root, html[data-theme] {
-    --fs-xs: 10px; --fs-sm: 10.5px; --fs-base: 11.5px;
-    --fs-read: 12px; --fs-read-code: 11px; --fs-h2: 13.5px; --fs-h3: 12.5px; --fs-lead: 12.5px;
+    --fs-xs: 11px; --fs-sm: 12px; --fs-base: 13px;
+    --fs-read: 14px; --fs-read-code: 12.5px; --fs-h2: 16px; --fs-h3: 14.5px; --fs-lead: 14px;
   }
   .nav-links, .nav-cta { display: none; }
-  .nav-toggle { display: inline-flex; }
-  .page h1, .docs-main h1, .post-head h1 { font-size: 16px; }
-  .home h1 { font-size: 16px; }
-  .doc-body { --fs-read: 12px; --fs-h2: 13.5px; --fs-h3: 12.5px; }
+  .nav-toggle { display: inline-flex; min-height: 44px; }
+  .page h1, .docs-main h1, .post-head h1 { font-size: 18px; }
+  .home h1 { font-size: 18px; }
+  .docs-side a, .docs-toc a { font-size: var(--fs-base); }
   .lead { font-size: var(--fs-lead); }
   .cmdk-input { font-size: 16px; }   /* <16px makes iOS zoom on focus */
   .doc-body { line-height: 1.7; }
   .breadcrumb a, .edit-page a { display: inline-block; padding: 6px 0; }
   .home-links { gap: 2px 18px; }
   .home-links a { padding: 10px 0; }
-
+  /* the hover clip on a phone: readable letters, panned sideways */
+  .clip-peek .replay-screen { overflow-x: auto; overscroll-behavior-x: contain; }
+  .clip-peek .replay-grid { --cw: 6px; width: calc(var(--cols) * var(--cw)); }
+}
+/* fingers: every control is at least 24px tall with room around it, and the
+   ones you reach for most (pager, page actions, recording controls) are 44px */
+@media (max-width: 720px), (pointer: coarse) {
+  .docnav a { min-height: 44px; align-items: center; }
+  .page-actions :is(button, a), .cta-links a { padding: 13px 0; margin: -13px 0; }
+  .doc-stamp { row-gap: 14px; }
+  .clip-fig-btn { padding: 14px 4px; margin: -14px 0; }
+  .clip-fig-ctl { gap: 18px; }
+  .breadcrumb a { padding: 10px 9px; margin: -10px -9px; }
+  .bench-metric ol { gap: 12px; }
+  a.bench-name { padding: 5px 0; margin: -5px 0; }
+  .toc-inline a { display: block; padding: 8px 0; }
+  .toc-inline li { margin: 0; }
+  .notfound-list { gap: 0; }
+  .notfound-list a { padding: 10px 0; }
+  .copybtn { padding: 10px 4px; margin-block: -10px; }
+  .codeblock-copy { height: 32px; }
 }
 @media (max-width: 560px) {
   .post-list li { grid-template-columns: minmax(0, 1fr); }
@@ -871,6 +944,8 @@ html[data-theme="light"] .replay-grid[data-for="light"]:not([data-live]) { displ
   h1, .doc-body h2 { text-transform: uppercase; font-size: 10pt; letter-spacing: 0; }
   .doc-chunk > :not(h2), .lead { margin-left: 7ch; }
   .codeblock { margin-left: 7ch; background: none; }
+  .doc-chunk > section.rel { margin-left: 0; } section.rel > :not(h2) { margin-left: 7ch; }
+  .gl-filter { display: none; }
   .doc-body a.ext::after { content: " (" attr(href) ")"; }
   :is(h2, h3) { break-after: avoid; } :is(pre, tr, .note) { break-inside: avoid; }
 }

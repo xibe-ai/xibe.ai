@@ -29,7 +29,7 @@ export function InstallPicker() {
               <a
                 href={p.href}
                 className={current ? "is-on" : undefined}
-                aria-pressed={current}
+                aria-current={current ? "true" : undefined}
                 onClick={(e) => {
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                   e.preventDefault();

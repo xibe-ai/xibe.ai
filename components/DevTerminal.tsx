@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./dev-terminal.css";
+import { versionLabel } from "@/lib/release";
 
 /**
  * dev.xibe.ai — a genuinely INTERACTIVE xibe terminal in the browser.
@@ -17,10 +18,10 @@ import "./dev-terminal.css";
 
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
 
-const BANNER = `   ▄▄▄   ▄▄ ▄▄▄▄▄ ▄▄  ▄▄ ▄▄▄▄▄ ▄▄▄▄▄ ▄▄  ▄▄
-  ▄▀ ▀▄ ▄▀ ▀▄ █   ██▄▄██   █     █    ▀▄▄▀
-  █▀▀▀█ █   █ █   ██▀▀██   █     █     ██
-  ▀   ▀ ▀▄▄▀▀ ▀▄▄▀▀▀  ▀▀   ▀     ▀     ▀▀`;
+const BANNER = `  ▄▄  ▄▄ ▄▄▄▄▄ ▄▄▄▄▄  ▄▄▄▄▄
+   ▀▄▄▀    █   █▄▄▄▀  █▄▄▄
+   ▄▀▀▄    █   █   █  █
+  ▀▀  ▀▀ ▀▀▀▀▀ ▀▀▀▀▀  ▀▀▀▀▀`;
 
 // ── slash commands, lifted verbatim from command_palette.hpp ──
 type Cat = "inspect" | "mutate" | "execute";
@@ -125,7 +126,7 @@ function pickScenario(prompt: string): Scenario {
           { t: "+ let Some(tok) = buf.next() else { break };", cls: "green" },
         ]),
         e("bash", "cargo build --release", "execute", 2100, "2.1s", "red", [
-          { t: "   Compiling xibe v0.9.1", cls: "dim" },
+          { t: "   Compiling streamd v0.4.2", cls: "dim" },
           { t: "    Finished release [optimized]", cls: "green" },
         ]),
       ],
@@ -232,7 +233,7 @@ export default function DevTerminal() {
         kind: "sys",
         chunks: [
           { t: "  xibe ", cls: "bmag b" },
-          { t: "v0.9.1", cls: "dim" },
+          { t: versionLabel, cls: "dim" },
           { t: "   ·   ", cls: "dim" },
           { t: "an agent harness for your terminal", cls: "white" },
         ],

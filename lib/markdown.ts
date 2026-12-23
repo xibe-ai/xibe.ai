@@ -249,6 +249,13 @@ function build(): MD {
   };
   md.renderer.rules.table_open = () => `<div class="tablewrap"><table>\n`;
   md.renderer.rules.table_close = () => `</table></div>\n`;
+  // a table's empty corner cell is not a header: a <th> with no text reads as
+  // an unnamed column to a screen reader
+  md.core.ruler.push("empty_th", (state) => {
+    const t = state.tokens;
+    for (let i = 0; i + 2 < t.length; i++)
+      if (t[i].type === "th_open" && t[i + 1].type === "inline" && !t[i + 1].content.trim() && t[i + 2].type === "th_close") t[i].tag = t[i + 2].tag = "td";
+  });
 
   return md;
 }

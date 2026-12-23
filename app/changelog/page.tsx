@@ -5,6 +5,7 @@ import { markdownToHtml } from "@/lib/markdown";
 import { applyTokens } from "@/lib/docs-tokens";
 import { site } from "@/lib/site";
 import { DocBody } from "@/components/DocBody";
+import { ChangelogFilter } from "@/components/ChangelogFilter";
 
 // The changelog is rendered straight from the xibe repo's CHANGELOG.md,
 // synced into content/changelog.md on every deploy (scripts/sync-changelog.mjs).
@@ -39,6 +40,8 @@ function loadChangelog(): string {
   // drop an empty [Unreleased] section; headings read "v0.9.51 · 2026-11-08"
   md = md.replace(/^## \[Unreleased\]\s*\n(?=## )/m, "");
   md = md.replace(/^## \[([^\]]+)\]\s*-\s*(\d{4}-\d\d-\d\d)\s*$/gm, "## v$1 · $2");
+  // links written for the repo (docs/website/storage.md) go to that page here
+  md = md.replace(/\]\((?:\.\/)?docs\/website\/([\w-]+)\.md(#[^)]*)?\)/g, (_m, name: string, hash = "") => `](/docs/${name === "index" ? "" : name + "/"}${hash})`);
   return md.trim();
 }
 
@@ -62,10 +65,20 @@ function logEntries(md: string): Entry[] {
   });
 }
 
+// a title's [[Ctrl+E]] is a key, as in the entry it came from
+const titleNodes = (title: string) =>
+  title.split(/\[\[([^\]\n]+)\]\]/).map((part, i) => (i % 2 ? <kbd key={i}>{part}</kbd> : part));
+
 export default function ChangelogPage() {
   const md = applyTokens(loadChangelog());
-  const html = markdownToHtml(md);
+  // one <section> per release, so the filter can show and hide whole releases
+  const html = markdownToHtml(md)
+    .split(/(?=<h2 id=")/)
+    .map((sec) => { const id = sec.match(/^<h2 id="([^"]+)"/)?.[1]; return id ? `<section class="rel" data-rel="${id}">${sec}</section>` : sec; })
+    .join("");
   const log = logEntries(md);
+  // every release with a section, dated or not (the oldest have no date and no row in the log)
+  const releases = (html.match(/<section class="rel" data-rel="(?!unreleased")/g) ?? []).length;
   return (
     <div className="page changelog-page">
       <h1>Changelog</h1>
@@ -76,20 +89,23 @@ export default function ChangelogPage() {
         </a>{" "}
         in the repo.
       </p>
+      <ChangelogFilter total={releases} />
       <ol className="gitlog" aria-label="Releases">
         {log.map((e, i) => (
-          <li key={e.version}>
-            <span className="gl-graph" aria-hidden="true">*</span>
+          <li key={e.version} data-rel={e.id}>
             <a href={`#${e.id}`}>
-              <span className="gl-deco">({i === 0 && <><span className="gl-head">HEAD</span>, </>}tag: </span>v{e.version}<span className="gl-deco">)</span>
+              <span className="gl-graph" aria-hidden="true">*</span>
+              <span className="gl-tag">
+                <span className="gl-deco">({i === 0 && <><span className="gl-head">HEAD</span>, </>}tag: </span>v{e.version}<span className="gl-deco">)</span>
+              </span>
+              <time dateTime={e.date}>{e.date}</time>
+              <span className="gl-title">{titleNodes(e.title)}</span>
+              <span className="gl-stat">
+                {e.added > 0 && <span className="gl-add">+{e.added}<span className="sr-only"> added</span></span>}
+                {e.changed > 0 && <span className="gl-chg">~{e.changed}<span className="sr-only"> changed</span></span>}
+                {e.fixed > 0 && <span className="gl-fix">!{e.fixed}<span className="sr-only"> fixed</span></span>}
+              </span>
             </a>
-            <time dateTime={e.date}>{e.date}</time>
-            <span className="gl-title">{e.title}</span>
-            <span className="gl-stat" aria-label={`${e.added} added, ${e.changed} changed, ${e.fixed} fixed`}>
-              {e.added > 0 && <span className="gl-add">+{e.added}</span>}
-              {e.changed > 0 && <span className="gl-chg">~{e.changed}</span>}
-              {e.fixed > 0 && <span className="gl-fix">!{e.fixed}</span>}
-            </span>
           </li>
         ))}
       </ol>

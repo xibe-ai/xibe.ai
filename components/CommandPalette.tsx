@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useReturnFocus } from "@/lib/return-focus";
 import { useRouter } from "next/navigation";
 import { site } from "@/lib/site";
 
@@ -84,6 +85,7 @@ export function CommandPalette({ startOpen = false, initialQuery = "" }: { start
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  useReturnFocus(open);
 
   useEffect(() => {
     if (open) loadIndex().then(setIndex);

@@ -12,6 +12,7 @@ import { loadClip as load, rowHtml as segsHtml, siteTheme, timeline, type Clip }
  */
 
 const STD_COLS = 84, STD_ROWS = 24;   // the docs clips' standard size (scripts/demo-clips.mjs SIZE)
+const INTENT_MS = 400;                // the pointer rests this long on a key before its clip opens: passing over a column of keys opens nothing
 
 export function ClipPeek() {
   useEffect(() => {
@@ -20,7 +21,7 @@ export function ClipPeek() {
     pop.setAttribute("role", "tooltip");
     pop.hidden = true;
     pop.innerHTML =
-      `<div class="clip-peek-head"><span class="clip-peek-mark">▌</span> xibe <span class="clip-peek-title"></span></div>` +
+      `<div class="clip-peek-head"><span class="clip-peek-mark">▌</span> xibe <span class="clip-peek-title"></span><button type="button" class="clip-peek-close" aria-label="Close the recording">close</button></div>` +
       `<div class="replay clip-peek-term"><div class="replay-screen"><div class="replay-grid"></div></div></div>`;
     document.body.append(pop);
     const grid = pop.querySelector<HTMLDivElement>(".replay-grid")!;
@@ -49,9 +50,10 @@ export function ClipPeek() {
       // One window height for every clip: the standard 84×24 recording's.
       // A taller recording (34, 40 rows) gets smaller cells instead of a
       // bigger window, so the popup never jumps size or runs off the screen.
+      // On a phone the cells keep a readable size instead and the screen pans (site.css).
       grid.style.removeProperty("--cw");
       grid.style.width = grid.style.marginInline = "";
-      if (s.rows > STD_ROWS) {
+      if (s.rows > STD_ROWS && innerWidth > 720) {
         const box = grid.parentElement!, cs = getComputedStyle(box);
         const inner = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
         const maxH = STD_ROWS * 2 * (inner / STD_COLS);
@@ -87,10 +89,12 @@ export function ClipPeek() {
       pop.style.width = `${w}px`;
       const h = pop.offsetHeight || w * 0.62;
       const left = Math.max(8, Math.min(r.left, innerWidth - w - 8));
-      // below the word if it fits, else above; if neither, as close as it can
-      // get while staying fully on screen
-      const fitsBelow = r.bottom + 8 + h <= innerHeight, fitsAbove = r.top - 8 - h >= 0;
-      let top = fitsBelow || !fitsAbove ? r.bottom + 8 : r.top - 8 - h;
+      // above the word if it fits (reading down a table, what is above has
+      // been read; below would cover the rows you are about to read), else
+      // below; if neither, as close as it can get while staying on screen
+      const nav = 60;   // the sticky header
+      const fitsBelow = r.bottom + 8 + h <= innerHeight, fitsAbove = r.top - 8 - h >= nav;
+      let top = fitsAbove || !fitsBelow ? r.top - 8 - h : r.bottom + 8;
       top = Math.max(8, Math.min(top, innerHeight - h - 8));
       pop.style.left = `${left}px`;
       pop.style.top = `${top}px`;
@@ -129,7 +133,7 @@ export function ClipPeek() {
     const onOver = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const el = target(e);
-      if (el) { clearTimeout(showTimer); showTimer = window.setTimeout(() => show(el), 180); }
+      if (el) { clearTimeout(showTimer); showTimer = window.setTimeout(() => show(el), pop.hidden ? INTENT_MS : 120); }
       else if (pop.contains(e.target as Node)) clearTimeout(hideTimer);
     };
     const onOut = (e: PointerEvent) => {
@@ -147,6 +151,7 @@ export function ClipPeek() {
       const el = target(e);
       // a tap focuses (which opens it) and then clicks: only a later click closes
       if (el) { e.preventDefault(); if (current === el && !pop.hidden && performance.now() - shownAt > 500) hide(true); else show(el); }
+      else if ((e.target as HTMLElement | null)?.closest?.(".clip-peek-close")) hide(true);
       else if (!pop.contains(e.target as Node) && !pop.hidden) hide(true);
     };
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !pop.hidden) hide(true); };

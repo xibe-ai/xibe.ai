@@ -27,7 +27,9 @@ export function DocBody({ html }: { html: string }) {
       {inlineClips && <style dangerouslySetInnerHTML={{ __html: GLYPH_CSS }} />}
       {parts.map((p, i) =>
         i % 2 === 0 ? (
-          p && <div key={i} className="doc-chunk" dangerouslySetInnerHTML={{ __html: p }} />
+          // email_off: Cloudflare otherwise rewrites anything shaped like an
+          // address (terminal-bench@2.0, user@host) into "[email protected]"
+          p && <div key={i} className="doc-chunk" dangerouslySetInnerHTML={{ __html: `<!--email_off-->${p}<!--/email_off-->` }} />
         ) : (
           <Fragment key={i}>{DIRECTIVES[p.split(":")[0]]?.(p.split(":")[1])}</Fragment>
         ),

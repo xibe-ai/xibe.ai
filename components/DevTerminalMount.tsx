@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LiveTerminal } from "./LiveTerminal";
 import "./live-terminal.css";
 
@@ -29,6 +29,17 @@ const DevTerminal = dynamic(() => import("./DevTerminal"), {
  */
 export function DevTerminalMount() {
   const [live, setLive] = useState(true);
+  // The live backend is proxied on dev.xibe.ai only. On the main site /dev/
+  // has no socket to talk to, so it sends you to where the real one runs
+  // instead of playing the scripted stand-in.
+  const [where, setWhere] = useState<"" | "here" | "away">("");
+  useEffect(() => {
+    const h = location.hostname;
+    const away = /(^|\.)xibe\.ai$/.test(h) && h !== "dev.xibe.ai";
+    setWhere(away ? "away" : "here");
+    if (away) location.replace("https://dev.xibe.ai/");
+  }, []);
+  if (where !== "here") return <div className="devt-root" />;
   return (
     <div className="devt-root">
       {live ? <LiveTerminal onUnavailable={() => setLive(false)} /> : <DevTerminal />}

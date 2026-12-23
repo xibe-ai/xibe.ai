@@ -5,6 +5,7 @@ import { NotFoundPath } from "@/components/NotFoundPath";
 export default function NotFound() {
   return (
     <div className="page notfound">
+      <h1 className="sr-only">Page not found</h1>
       <pre className="notfound-shell">
         <span className="notfound-prompt">$</span> cd <NotFoundPath />
         {"\n"}

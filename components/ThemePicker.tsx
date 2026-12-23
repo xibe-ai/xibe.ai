@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useReturnFocus } from "@/lib/return-focus";
 import { activeScheme, applyScheme, currentScheme, isLight, parseThemes, type Scheme } from "@/lib/scheme";
 import { track } from "@/lib/analytics";
 
@@ -88,6 +89,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
   const list = useRef<HTMLDivElement>(null);
   const before = useRef<{ css: string; theme: string; scheme: string | null } | null>(null);
   const kept = useRef(false);
+  useReturnFocus(true);
 
   useEffect(() => {
     const d = document.documentElement;

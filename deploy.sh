@@ -78,6 +78,11 @@ for attempt in 1 2; do
   rm -rf "$PROJECT/.next" "$PROJECT/out" "$PROJECT/node_modules/.cache" 2>/dev/null || true
 done
 
+echo "==> Checking links"
+# A renamed heading in the docs repo breaks every link to it. Reported here
+# (and in the deploy log), never fatal: a dead anchor must not hold a release.
+node scripts/check-links.mjs || echo "!! dead links above: fix them in the docs (xibe-ai/xibe docs/website)"
+
 echo "==> Pre-compressing static assets (gzip) for gzip_static"
 # Build .gz siblings for the hashed, long-cached assets so nginx can serve
 # them with zero per-request CPU. Skips already-tiny / already-compressed files.

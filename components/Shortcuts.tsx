@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import { useReturnFocus } from "@/lib/return-focus";
 import { useRouter } from "next/navigation";
 import { ThemePicker } from "./ThemePicker";   // in the bundle: a lazy chunk cost ~300 ms on first open
 
@@ -49,6 +50,9 @@ export function Shortcuts() {
   const [open, setOpen] = useState(false);
   const [themes, setThemes] = useState(false);
   const router = useRouter();
+  const dialog = useRef<HTMLDivElement>(null);
+  useReturnFocus(open);
+  useEffect(() => { if (open) dialog.current?.focus(); }, [open]);
 
   useEffect(() => {
     const openThemes = () => { setOpen(false); setThemes(true); };
@@ -123,7 +127,7 @@ export function Shortcuts() {
   ];
   return (
     <div className="keys-overlay" onClick={() => setOpen(false)}>
-      <div className="keys" role="dialog" aria-label="Keyboard shortcuts" onClick={(e) => e.stopPropagation()}>
+      <div className="keys" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" tabIndex={-1} ref={dialog} onClick={(e) => e.stopPropagation()}>
         <p className="keys-title">keyboard, like less</p>
         <dl>
           {rows.map(([k, v]) => (

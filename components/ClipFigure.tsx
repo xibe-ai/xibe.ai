@@ -47,13 +47,18 @@ export function ClipFigure({ id }: { id?: string }) {
   const { s } = themes[0];
   const seconds = Math.round(s.frames.reduce((a, f, i) => a + (i ? f[0] : 0), 0) / s.fps);
   return (
-    <figure className="clip-fig" data-clip-inline={id}>
+    <figure className="clip-fig" data-clip-inline={id} aria-label={`Recording: ${info.title}`}>
       <style dangerouslySetInnerHTML={{ __html: themes.map((t) => t.css).join("") }} />
       <div className="clip-fig-head">
-        <span className="clip-peek-mark">▌</span>
+        <span className="clip-peek-mark" aria-hidden="true">▌</span>
         <span className="clip-fig-title">{info.title}</span>
         <span className="clip-fig-len">{seconds}s recording</span>
-        <button type="button" className="clip-fig-btn" hidden>play</button>
+        {/* the controls are ClipInline's: hidden until it is there to run them */}
+        <span className="clip-fig-ctl">
+          <button type="button" className="clip-fig-btn" data-act="zoom" hidden>fit</button>
+          <button type="button" className="clip-fig-btn" data-act="restart" hidden>restart</button>
+          <button type="button" className="clip-fig-btn" data-act="toggle" hidden>play</button>
+        </span>
       </div>
       <div className="replay clip-fig-term">
         <div className="replay-screen">
@@ -73,7 +78,7 @@ export function ClipFigure({ id }: { id?: string }) {
             </div>
           ))}
         </div>
-        <div className="clip-fig-bar"><i /></div>
+        <div className="clip-fig-bar" data-seconds={seconds}><i /></div>
       </div>
       {info.caption && <figcaption>{info.caption}</figcaption>}
     </figure>
