@@ -315,7 +315,7 @@ Object.assign(CLIPS, {
   // A subagent started in the background: go inside it, come back, get its report.
   "background-subagent": {
     title: "A subagent in the background", on: [], ...BG,
-    caption: "An explorer is started in the background. Ctrl+D lists it, Enter goes inside its conversation, Esc comes back, and its report arrives in the thread when it is done.",
+    caption: "An explorer is started in the background. Ctrl+D lists it, Enter goes inside its conversation, Esc goes back to the list and Esc again closes it. Its report arrives in the thread when it is done.",
     needs: "The turn is waiting on",
     pick: ({ toolResults, has }) =>
       has("[background] subagent") ? { final: "The explorer is back: one call site, `auth/handler.py:6`, inside `resolve()`." }
@@ -326,7 +326,7 @@ Object.assign(CLIPS, {
       { ttft: 3400, final: "One call site: `auth/handler.py:6` in `resolve()`. `net/remote.py` only defines it." }],
     keys: [{ wait: 400 }, { type: "find who calls fetch_remote, in the background", cps: 40 }, { wait: 150 }, { key: KEY.enter }, { done: true },
       { wait: 1000, mark: "started" }, { key: C("d") }, { wait: 2200, mark: "panel" }, { key: KEY.enter }, { wait: 3400, mark: "inside" },
-      { key: KEY.esc }, { wait: 1100, mark: "out" }, { done: true }, { wait: 2600 }],
+      { key: KEY.esc }, { wait: 1300, mark: "list" }, { key: KEY.esc }, { wait: 900, mark: "out" }, { done: true }, { wait: 2600 }],
     expect: [{ at: "started", has: /Started in the background as sa-/ }, { at: "panel", has: /RUNNING IN THE BACKGROUND/i }, { at: "panel", has: "explorer" },
       { at: "inside", has: "esc back" }, { at: "out", has: /↗ explorer/ }, { at: "end", has: "BACKGROUND" }, { at: "end", has: "one call site" }],
   },
