@@ -21,13 +21,10 @@ code; a push rebuilds and redeploys the site automatically.
 
 ```
 edit docs/website/*.md in the xibe repo
-        │  push to master (paths: docs/website/**)
+        │  push to master
         ▼
-xibe  .github/workflows/docs-site.yml
-        │  repository_dispatch: docs-updated  →  xibe-ai/xibe.ai
-        ▼
-xibe.ai  .github/workflows/deploy.yml   (self-hosted runner on the web box)
-        │  ./deploy.sh
+GitHub webhook  →  https://xibe.ai/_deploy-hook   (webhook.mjs on the web box)
+        │  autodeploy.sh  →  ./deploy.sh
         │     ├─ scripts/sync-docs.mjs   (fetch docs/website from GitHub@master)
         │     ├─ measure-stats / fetch-release / fetch-repo
         │     ├─ next build  →  out/
@@ -36,8 +33,10 @@ xibe.ai  .github/workflows/deploy.yml   (self-hosted runner on the web box)
 https://xibe.ai/docs   (live)
 ```
 
-Pushing to **this** repo's `master` also triggers the deploy (site-code changes).
-`workflow_dispatch` lets you run it manually from the Actions tab.
+Pushing to **this** repo's `master` also triggers the deploy (site-code changes),
+and a timer on the box redeploys every 30 minutes as a backstop. No GitHub
+Actions workflow is involved; the listener, the timer and their setup are
+described in `deploy/README.md`.
 
 ## Editing docs (the common case)
 
@@ -49,38 +48,3 @@ Pushing to **this** repo's `master` also triggers the deploy (site-code changes)
 Preview locally from a sibling checkout (`../agentty`): `npm run dev` — the
 loader reads `../agentty/docs/website` automatically. Or run
 `node scripts/sync-docs.mjs` then `npm run build`.
-
-## One-time setup for full automation
-
-Two things must be configured once (they can't be committed):
-
-### 1. `SITE_DISPATCH_TOKEN` secret on the xibe repo
-
-`docs-site.yml` needs a token to POST a `repository_dispatch` to this repo.
-Create a fine-grained PAT with **Contents: read + Metadata: read** on
-`xibe-ai/xibe.ai`, then add it as an Actions secret named
-`SITE_DISPATCH_TOKEN` on the **xibe** repo. Without it, the dispatch step
-no-ops (docs still deploy on the next push to this repo, just not instantly).
-
-### 2. Self-hosted runner on the web box
-
-`deploy.yml` runs on `[self-hosted, agentty-web]` because `deploy.sh` writes to
-`/var/www` and reloads nginx locally. On the production server:
-
-```bash
-# GitHub → xibe.ai repo → Settings → Actions → Runners → New self-hosted runner
-# follow the shown steps, then add the label:
-./config.sh --url https://github.com/xibe-ai/xibe.ai --token <RUNNER_TOKEN> --labels agentty-web
-sudo ./svc.sh install && sudo ./svc.sh start     # run as a service
-```
-
-`deploy.sh` uses `sudo` for the rsync/nginx steps, so the runner's user needs
-passwordless sudo for exactly those commands. Add a sudoers drop-in:
-
-```
-# /etc/sudoers.d/xibe-deploy   (visudo -f)
-<runner-user> ALL=(root) NOPASSWD: /usr/bin/mkdir, /usr/bin/rsync, /usr/bin/chown, /usr/bin/cp, /usr/bin/ln, /usr/sbin/nginx, /usr/bin/systemctl reload nginx
-```
-
-Until the runner exists, deploy by hand on the box: `./deploy.sh`.
-</content>
