@@ -14,7 +14,10 @@
 set -uo pipefail
 
 PROJECT="/home/ayush/projects/agentpp-site"
-LOCK="/tmp/xibe-autodeploy.lock"
+# Under $HOME, not /tmp: a fixed name in a world-writable directory is one any
+# local user can create first, and then no deploy ever takes the lock.
+mkdir -p "$HOME/.xibe-deploy" 2>/dev/null || true
+LOCK="$HOME/.xibe-deploy/autodeploy.lock"
 BRANCH="master"
 
 # The CONTENT repo: docs/website lives here, and the sync scripts pull it from
@@ -54,8 +57,15 @@ fi
 
 # Remember what we just built, so the next poll can tell "nothing changed"
 # from "never built". Written only after a SUCCESSFUL deploy -- recording a
-# failed build would make the next run skip it.
+# failed build would make the next run skip it. And not when deploy.sh had to
+# fall back on a fetch (it lists those in sync-stale): that build is live but
+# made from older sources, and recording it would keep it for up to
+# MAX_SKIP_HOURS. Left unrecorded, the next timer run builds again.
 record_built() {
+  if [ -s "$HOME/.xibe-deploy/sync-stale" ]; then
+    log "built on stale sources ($(tr '\n' ' ' < "$HOME/.xibe-deploy/sync-stale")) — not recorded, the next run fetches again"
+    return 0
+  fi
   mkdir -p "$(dirname "$STATE")" 2>/dev/null || true
   {
     echo "LAST_SITE_SHA=$1"

@@ -45,6 +45,6 @@ described in `deploy/README.md`.
    add a file with `title`, `description`, `nav_section`, `nav_order`, `slug`.
 3. Push. The site redeploys in ~1 min. No change needed in this repo.
 
-Preview locally from a sibling checkout (`../agentty`): `npm run dev` — the
-loader reads `../agentty/docs/website` automatically. Or run
-`node scripts/sync-docs.mjs` then `npm run build`.
+Preview locally: `node scripts/sync-docs.mjs` (fetches the docs from GitHub;
+it never reads a sibling checkout by itself), then `npm run dev` or
+`npm run build`.

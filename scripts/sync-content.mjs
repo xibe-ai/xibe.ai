@@ -32,6 +32,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
+import { markStale } from "./stale.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -153,6 +154,7 @@ for (const section of SECTIONS) {
     log(`${section}: synced ${files.length} file(s)`);
     synced++;
   } catch (err) {
+    markStale(`content/${section}`);
     console.warn(`   [sync-content] ${section}: SKIPPED (${err.message}); using committed content`);
     skipped++;
   }

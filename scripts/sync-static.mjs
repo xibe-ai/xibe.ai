@@ -15,6 +15,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname, extname, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import { markStale } from "./stale.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -53,6 +54,7 @@ for (const name of FILES) {
     ok++;
     console.log(`   [sync-static] ${name} → ${out.slice(ROOT.length + 1)} (${bytes.length} bytes)`);
   } catch (err) {
+    markStale(`static/${name}`);
     console.warn(`   [sync-static] SKIPPED ${name} (${err.message}); keeping the committed copy`);
   }
 }

@@ -25,6 +25,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
+import { markStale } from "./stale.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -243,6 +244,7 @@ try {
   writeNav(buildNav(docs));
   log(`synced ${docs.length} docs → content/docs/ and regenerated docs-nav.generated.ts`);
 } catch (err) {
+  markStale("docs");
   console.warn(`   [sync-docs] SKIPPED (${err.message}); using committed content/docs + nav`);
   process.exit(0);
 }

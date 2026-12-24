@@ -14,6 +14,7 @@ import { writeFileSync, existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { markStale } from "./stale.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dirname, "..", "lib", "release.generated.ts");
@@ -50,6 +51,7 @@ function versionFromGit() {
 // byte counts beats a wrong version. Only when git ALSO fails do we leave the
 // committed data alone.
 function bail(msg) {
+  markStale("release");
   const gitVer = versionFromGit();
   if (gitVer) {
     try {

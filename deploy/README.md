@@ -46,7 +46,11 @@ redeploy → the version badge updates itself.
 | `autodeploy.sh` | Headless deploy driver: `git reset --hard origin/master` → `deploy.sh`. `flock` prevents overlap; coalesces bursts. |
 | `xibe-deploy-hook.service` | systemd unit for the webhook listener (always on). |
 | `xibe-deploy.service` + `.timer` | 30-min backstop that runs `autodeploy.sh`. |
-| `xibe-deploy.sudoers` | Narrow passwordless-sudo grant for the exact rsync/nginx/chown steps `deploy.sh` needs. |
+
+`deploy.sh` runs its install steps (web roots, nginx vhosts, the live
+backend's unit, the stats token) through `sudo`, so the deploy user needs
+passwordless sudo. A narrower grant listing each command used to live here;
+it covered a third of what the script runs and was never what the box used.
 
 The older `xibe-site-deploy.*` units + `scripts/redeploy-on-release.sh`
 (release-tag polling only) are **superseded** by this webhook + backstop and can
@@ -57,13 +61,14 @@ be ignored.
 For reference / rebuilding the box:
 
 ```bash
-# 1. webhook secret (shared with the GitHub webhook config)
-openssl rand -hex 32 | sed 's/^/WEBHOOK_SECRET=/' | sudo tee /etc/xibe-deploy.env
-sudo chmod 0600 /etc/xibe-deploy.env && sudo chown ayush:ayush /etc/xibe-deploy.env
+# 1. webhook secret (shared with the GitHub webhook config). Root's: systemd
+#    reads it for the unit, and the listener keeps it out of what it spawns.
+openssl rand -hex 32 | sed 's/^/WEBHOOK_SECRET=/' | sudo tee /etc/xibe-deploy.env >/dev/null
+sudo chmod 0600 /etc/xibe-deploy.env && sudo chown root:root /etc/xibe-deploy.env
 
-# 2. passwordless sudo for the deploy steps
-sudo cp deploy/xibe-deploy.sudoers /etc/sudoers.d/xibe-deploy
-sudo chmod 0440 /etc/sudoers.d/xibe-deploy && sudo visudo -cf /etc/sudoers.d/xibe-deploy
+# 2. passwordless sudo for the deploy user
+echo 'ayush ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/ayush >/dev/null
+sudo chmod 0440 /etc/sudoers.d/ayush && sudo visudo -cf /etc/sudoers.d/ayush
 
 # 3. log dir
 sudo mkdir -p /var/log/xibe-deploy && sudo chown ayush:ayush /var/log/xibe-deploy

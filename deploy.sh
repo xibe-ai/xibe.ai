@@ -19,33 +19,55 @@ cd "$PROJECT"
 # site live. Cheap: a cold Next build here is ~40s regardless.
 rm -rf "$PROJECT/.next" "$PROJECT/out" "$PROJECT/node_modules/.cache" 2>/dev/null || true
 
+# node_modules follows package-lock.json. Without this a push that changed a
+# dependency was built with whatever had been installed here by hand, and a
+# security bump in the lockfile never reached the build.
+LOCK_SUM=$(sha256sum package-lock.json | cut -d' ' -f1)
+if [ "$(cat node_modules/.lock-sum 2>/dev/null)" != "$LOCK_SUM" ]; then
+  echo "==> Installing dependencies (package-lock.json changed)"
+  npm ci --no-audit --no-fund
+  echo "$LOCK_SUM" > node_modules/.lock-sum
+fi
+
+# Every fetch below falls back to what the last build left, so a GitHub blip
+# never takes the site down. It must not pass for a fresh build either: a
+# script that fell back adds its name to this file (scripts/stale.mjs; they
+# still exit 0), as does one that died, and autodeploy.sh then leaves this
+# build unrecorded so the next timer run fetches again.
+export XIBE_SYNC_STALE="$HOME/.xibe-deploy/sync-stale"
+mkdir -p "$(dirname "$XIBE_SYNC_STALE")"
+rm -f "$XIBE_SYNC_STALE"
+fetch_step() {   # fetch_step <script> <what it falls back to>
+  node "scripts/$1" && return 0
+  echo "   ($1 failed; using $2)"
+  echo "$1" >> "$XIBE_SYNC_STALE"
+}
+
 echo "==> Syncing docs from the xibe repo (docs/website/*.md)"
 # Pulls the docs source of truth out of xibe-ai/xibe into content/docs/ and
 # regenerates the frontmatter-derived sidebar (lib/docs-nav.generated.ts).
 # Fetches from GitHub (or an explicitly named checkout; never an implicit
-# sibling, which goes stale). Never fails
-# the deploy — falls back to the committed content/docs on any error.
-node scripts/sync-docs.mjs || echo "   (docs sync skipped; using committed content/docs)"
+# sibling, which goes stale). Never fails the deploy.
+fetch_step sync-docs.mjs "the last synced content/docs"
 
 echo "==> Syncing site content from the xibe repo (blog + SEO pages)"
 # Pulls blog posts + compare/guides/alternatives landing pages out of
 # xibe-ai/xibe (docs/website/content/) into content/. Same source resolution +
 # never-fails contract as sync-docs. Makes the xibe repo the single source of
 # truth for ALL site content — the site is a pure rendering runtime.
-node scripts/sync-content.mjs || echo "   (content sync skipped; using committed content)"
+fetch_step sync-content.mjs "the committed content"
 
 echo "==> Syncing CHANGELOG.md from the xibe repo"
-# Pulls CHANGELOG.md → content/changelog.md for the /changelog page. Same
-# never-fails contract as the other syncs.
-node scripts/sync-changelog.mjs || echo "   (changelog sync skipped; using committed content/changelog.md)"
+# Pulls CHANGELOG.md → content/changelog.md for the /changelog page.
+fetch_step sync-changelog.mjs "the committed content/changelog.md"
 
 echo "==> Syncing static pages from the xibe repo (xibe.ai/paste)"
 # Pulls docs/website/static/* (pages xibe itself generates, like the
-# images-as-text page) into public/. Same never-fails contract.
-node scripts/sync-static.mjs || echo "   (static sync skipped; using committed public/)"
+# images-as-text page) into public/.
+fetch_step sync-static.mjs "the committed public/"
 
 echo "==> Syncing xibe's colour schemes (the site's theme picker)"
-node scripts/gen-themes.mjs || echo "   (themes sync skipped; using committed public/themes.json)"
+fetch_step gen-themes.mjs "the committed public/themes.json"
 
 echo "==> Measuring the real xibe binary (size + cold-start)"
 # Regenerates lib/stats.generated.ts so the site's numbers always match the
@@ -59,12 +81,12 @@ node scripts/capture-output.mjs || echo "   (capture skipped; using committed li
 echo "==> Fetching the latest GitHub release (version + per-platform sizes)"
 # Regenerates lib/release.generated.ts from the Releases API. Never fails the
 # deploy on a network error / rate-limit — keeps the committed release data.
-node scripts/fetch-release.mjs || echo "   (release fetch skipped; using committed data)"
+fetch_step fetch-release.mjs "the committed release data"
 
 echo "==> Fetching GitHub repo stats (stars + forks)"
 # Regenerates lib/repo.generated.ts from the repo API. Never fails the deploy
 # on a network error / rate-limit — keeps the committed repo data.
-node scripts/fetch-repo.mjs || echo "   (repo-stats fetch skipped; using committed data)"
+fetch_step fetch-repo.mjs "the committed repo data"
 
 # Next's static export intermittently dies at its last step (ENOENT renaming
 # .next/export/*.html, a webpack cache pack, or a manifest) and leaves no

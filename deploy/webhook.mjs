@@ -20,7 +20,7 @@ const AUTODEPLOY =
   process.env.AUTODEPLOY ||
   "/home/ayush/projects/agentpp-site/deploy/autodeploy.sh";
 
-// xibe moved to the xibe-org organisation; GitHub reports the new name
+// xibe moved to the xibe-ai organisation; GitHub reports the new name
 // in payloads. The old name stays for any hook still configured on it.
 // Every name the xibe repo has had: GitHub keeps the old ones as redirects,
 // but webhook payloads carry the CURRENT full_name.
@@ -55,6 +55,11 @@ if (!SECRET) {
   process.exit(1);
 }
 
+// What the deploy and recording scripts inherit: everything but the webhook
+// secret. They run a site build and its dependencies' scripts, none of which
+// has any use for the one value that lets a stranger trigger deploys.
+const { WEBHOOK_SECRET: _dropped, ...CHILD_ENV } = process.env;
+
 // Debounce: coalesce a burst of near-simultaneous pushes into one deploy.
 const pendingBy = new Map();
 function triggerDeploy(reason, script = AUTODEPLOY) {
@@ -66,7 +71,7 @@ function triggerDeploy(reason, script = AUTODEPLOY) {
     pendingBy.delete(script);
     log(`launching ${script} (${reason})`);
     const child = spawn("bash", [script], {
-      env: { ...process.env, FORCE: "1" },
+      env: { ...CHILD_ENV, FORCE: "1" },
       detached: true,
       stdio: "ignore",
     });
@@ -83,7 +88,7 @@ const RECORDINGS = process.env.RECORDINGS || "/home/ayush/projects/agentpp-site/
 function triggerRecordings(reason) {
   setTimeout(() => {
     log(`launching recordings (${reason})`);
-    const child = spawn("bash", [RECORDINGS], { detached: true, stdio: "ignore" });
+    const child = spawn("bash", [RECORDINGS], { env: CHILD_ENV, detached: true, stdio: "ignore" });
     child.on("error", (e) => log("recordings spawn error:", e.message));
     child.unref();
   }, 60000);

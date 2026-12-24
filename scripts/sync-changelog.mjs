@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { markStale } from "./stale.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -44,6 +45,7 @@ try {
   writeFileSync(OUT, text);
   console.log(`   [sync-changelog] wrote content/changelog.md (${text.split("\n").length} lines)`);
 } catch (err) {
+  markStale("changelog");
   console.warn(`   [sync-changelog] SKIPPED (${err.message}); using committed content/changelog.md`);
   process.exit(0);
 }

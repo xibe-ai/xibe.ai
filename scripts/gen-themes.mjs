@@ -8,7 +8,7 @@
 //
 //   node scripts/gen-themes.mjs [path/to/schemes.hpp]
 //
-// Without a path it reads GitHub (xibe-org/maya@master), so a scheme added
+// Without a path it reads GitHub (xibe-ai/maya@master), so a scheme added
 // to maya reaches the site on the next deploy. A local file is used only when
 // named (argument or MAYA_SCHEMES): a sibling checkout may be months behind.
 
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LOCAL = process.argv[2] || process.env.MAYA_SCHEMES || "";
-const REMOTE = "https://raw.githubusercontent.com/xibe-org/maya/master/include/maya/style/schemes.hpp";
+const REMOTE = "https://raw.githubusercontent.com/xibe-ai/maya/master/include/maya/style/schemes.hpp";
 
 let src = "";
 if (LOCAL && existsSync(LOCAL)) { src = readFileSync(LOCAL, "utf8"); console.log(`themes: ${LOCAL}`); }
