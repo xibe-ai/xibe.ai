@@ -36,12 +36,12 @@ const ZERO_AUTODEPLOY =
   "/home/ayush/.cache/zero-site/repo/deploy/autodeploy.sh";
 
 // hand.xibe.ai (xibe-ai/hand.xibe.ai) shows what the hand repo (1ay1/hand)
-// holds: its benchmarks, release notes, schemes, screenshots and releases.
+// holds: its docs, README, benchmarks, release notes, schemes, screenshots and releases.
 // A push to the site, a hand push that touches any of those, a hand tag or a
 // hand release redeploys it, with its own script from its own checkout.
 const HAND_SITE_REPO = "xibe-ai/hand.xibe.ai";
 const HAND_REPO = "1ay1/hand";
-const HAND_SHOWN = ["docs/", "CMakeLists.txt", "include/hand/config/schemes_gen.hpp", "res/linux/hand.png"];
+const HAND_SHOWN = ["docs/", "README.md", "CMakeLists.txt", "include/hand/config/schemes_gen.hpp", "res/linux/hand.png"];
 const HAND_AUTODEPLOY =
   process.env.HAND_AUTODEPLOY ||
   "/home/ayush/.cache/hand-site/repo/deploy/autodeploy.sh";
