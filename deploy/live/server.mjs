@@ -48,33 +48,77 @@ const httpServer = http.createServer((req, res) => {
   res.end("WebSocket only");
 });
 
-// Every session runs inside bubblewrap: the whole filesystem read-only, /home
-// and /tmp replaced by empty tmpfs (so nothing of the host user's — keys,
-// credentials, other sessions — is visible), its own pid/ipc/uts namespaces,
-// and only its throwaway workdir writable. xibe can run commands (Ctrl+G
-// runs a reply's code block; MCP servers and hooks are config), so the
-// process is treated as hostile. LIVE_SANDBOX=0 turns this off for local dev.
+// Every session runs inside bubblewrap, and the sandbox is built from
+// NOTHING up: an empty root with only /usr (programs and libraries) read-only,
+// the session's throwaway workdir, and the three files it needs. xibe can
+// run commands (Ctrl+G runs a reply's code block; MCP servers and hooks are
+// config), so the process is treated as hostile.
+//
+// It used to start from the whole host read-only and hide /home, /tmp, /root
+// and /opt. That left everything else the service user can reach: /run (the
+// Docker socket, which is root on the host, and the user's D-Bus session bus:
+// --unshare-net does not stop a unix socket that has a path), /etc (the
+// deploy hook's secret), /var and /srv. Hiding known-bad paths cannot be
+// kept complete; listing the few good ones can.
+// LIVE_SANDBOX=0 turns the sandbox off for local dev.
 const BWRAP = process.env.LIVE_SANDBOX === "0" ? null : ["/usr/bin/bwrap", "/bin/bwrap"].find((p) => fs.existsSync(p)) ?? null;
 if (!BWRAP && process.env.LIVE_SANDBOX !== "0") {
   console.error("[live] bubblewrap not found; refusing to start without a sandbox (LIVE_SANDBOX=0 to override)");
   process.exit(1);
 }
 const BIN_REAL = fs.realpathSync(XIBE_BIN.includes("/") ? XIBE_BIN : path.join("/usr/bin", XIBE_BIN));
-const NODE = process.execPath;
-function sandboxed(work, args) {
-  if (!BWRAP) return { file: BIN_REAL, args, ollama: OLLAMA_HOST, cwd: work, home: work };
-  return { file: BWRAP, cwd: "/", home: "/home/demo", ollama: "127.0.0.1:11434", args: [
-    "--ro-bind", "/", "/",
-    "--tmpfs", "/home", "--tmpfs", "/tmp", "--tmpfs", "/root", "--tmpfs", "/opt",
+const NODE = fs.realpathSync(process.execPath);
+if (BWRAP && !NODE.startsWith("/usr/")) {
+  console.error(`[live] node is at ${NODE}; the sandbox only carries /usr, so it could not start there`);
+  process.exit(1);
+}
+// /bin, /lib and friends: on a merged-/usr system they are symlinks into
+// /usr, recreated as such; where they are real directories they are bound.
+function usrLinks() {
+  const out = [];
+  for (const p of ["/bin", "/sbin", "/lib", "/lib64", "/lib32"]) {
+    let st;
+    try { st = fs.lstatSync(p); } catch { continue; }
+    if (st.isSymbolicLink()) out.push("--symlink", fs.readlinkSync(p), p);
+    else if (st.isDirectory()) out.push("--ro-bind", p, p);
+  }
+  return out;
+}
+const USR_LINKS = usrLinks();
+// The few /etc files a program expects, written here rather than taken from
+// the host: xibe resolves "localhost" (no /etc/hosts means a DNS query that
+// has nowhere to go), and tools look the user up by uid.
+const ETC_DIR = path.join(SOCK_DIR, "etc");
+fs.mkdirSync(ETC_DIR);
+fs.writeFileSync(path.join(ETC_DIR, "hosts"), "127.0.0.1 localhost\n::1 localhost\n");
+fs.writeFileSync(path.join(ETC_DIR, "passwd"), `demo:x:${process.getuid()}:${process.getgid()}:demo:/home/demo:/bin/sh\n`);
+fs.writeFileSync(path.join(ETC_DIR, "group"), `demo:x:${process.getgid()}:\n`);
+export function sandboxArgs(work) {
+  return [
+    "--unshare-all",                      // user, pid, net, ipc, uts, cgroup
+    "--die-with-parent",
+    "--ro-bind", "/usr", "/usr",
+    ...USR_LINKS,
     "--dev", "/dev", "--proc", "/proc",
+    "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", "/var",
+    "--dir", "/etc",
+    "--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache",
+    "--ro-bind-try", "/etc/localtime", "/etc/localtime",
+    "--ro-bind", path.join(ETC_DIR, "hosts"), "/etc/hosts",
+    "--ro-bind", path.join(ETC_DIR, "passwd"), "/etc/passwd",
+    "--ro-bind", path.join(ETC_DIR, "group"), "/etc/group",
     "--ro-bind", BIN_REAL, "/opt/xibe/xibe",
     "--ro-bind", BRIDGE, "/opt/xibe/bridge.mjs",
     "--ro-bind", MOCK_SOCK, "/opt/xibe/mock.sock",
     "--bind", work, "/home/demo",
     "--chdir", "/home/demo",
     "--setenv", "HOME", "/home/demo",
-    "--unshare-net", "--unshare-pid", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try",
-    "--die-with-parent",
+  ];
+}
+function sandboxed(work, args) {
+  if (!BWRAP) return { file: BIN_REAL, args, ollama: OLLAMA_HOST, cwd: work, home: work };
+  return { file: BWRAP, cwd: "/", home: "/home/demo", ollama: "127.0.0.1:11434", args: [
+    ...sandboxArgs(work),
     "--", NODE, "/opt/xibe/bridge.mjs", "/opt/xibe/mock.sock", "/opt/xibe/xibe", ...args,
   ] };
 }

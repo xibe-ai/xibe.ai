@@ -44,8 +44,11 @@ function replyFor(messages) {
   if (/thank/.test(q))
     return "Anytime! If you want the real thing: `curl -fsSL https://xibe.ai/install.sh | sh`.";
 
-  // generic, echoes intent so it feels responsive
-  return `Good question. In a real session I'd reason about "${(lastUser?.content || "").slice(0, 80)}", then read the relevant files and act. This demo runs the genuine xibe terminal against a mock model, so you're seeing the real UX — install it to point me at a live model and your own repo:\n\ncurl -fsSL https://xibe.ai/install.sh | sh`;
+  // generic, echoes intent so it feels responsive. Backticks and newlines are
+  // dropped from the echo: with them a visitor could have the "model" reply
+  // with a code block of their own, which Ctrl+G then runs.
+  const echo = (lastUser?.content || "").replace(/[`\r\n]+/g, " ").trim().slice(0, 80);
+  return `Good question. In a real session I'd reason about "${echo}", then read the relevant files and act. This demo runs the genuine xibe terminal against a mock model, so you're seeing the real UX — install it to point me at a live model and your own repo:\n\ncurl -fsSL https://xibe.ai/install.sh | sh`;
 }
 
 function tokenize(text) {

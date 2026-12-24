@@ -20,6 +20,26 @@ map $request_uri $xibe_req_path {
     "~^(?<p>[^?]*)"  $p;
 }
 
+# stats.xibe.ai's live feed (below) is a WebSocket, and a WebSocket handshake
+# can't be relied on to carry HTTP Basic credentials, so the feed can't sit
+# behind auth_basic like the page does. It was left open instead, and anyone
+# who connected to wss://stats.xibe.ai/ws received the whole report: visitor
+# addresses, user agents, URLs.
+#
+# Now the page, which IS behind auth_basic, hands the browser a cookie, and
+# the feed refuses a handshake without it. The cookie's value is a token that
+# exists only on the box: /etc/nginx/stats-ws-token.map holds one line,
+#     default "<48 hex chars>";
+# written by deploy.sh the first time. This repo is public, so it can't live
+# here. With the file missing the token is empty and the feed refuses everyone.
+map $host $stats_ws_token {
+    include /etc/nginx/stats-ws-token*.map;
+}
+map "$cookie_stats_ws:$stats_ws_token" $stats_ws_ok {
+    default                    0;
+    "~^([0-9a-f]{32,}):\1$"    1;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -284,16 +304,18 @@ server {
     auth_basic_user_file /etc/nginx/xibe.htpasswd;
 
     location / {
+        # No `always`: that would put the cookie on the 401 too, handing the
+        # token to exactly the people auth_basic just turned away.
+        add_header Set-Cookie "stats_ws=$stats_ws_token; Path=/ws; Secure; HttpOnly; SameSite=Strict";
         try_files $uri $uri/ /index.html;
     }
 
     # GoAccess real-time WebSocket feed (goaccess --real-time-html).
-    # Browsers cannot send HTTP Basic-Auth on a WebSocket handshake, so this
-    # location must be exempt from auth_basic or the upgrade 401s and the
-    # dashboard hangs at "Authorizing WebSocket session...". The feed is
-    # read-only stats and same-origin, so this is safe.
+    # Exempt from auth_basic (see the top of this file) and gated on the
+    # cookie the authenticated page sets instead.
     location /ws {
         auth_basic off;
+        if ($stats_ws_ok = 0) { return 403; }
         proxy_pass http://127.0.0.1:7890;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;

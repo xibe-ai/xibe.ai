@@ -20,6 +20,12 @@ RestartSec=2
 NoNewPrivileges=true
 PrivateTmp=false
 ProtectSystem=false
+# Visitors drive real processes: all sessions together get this much and no
+# more, so a fork bomb or a runaway loop ends in this unit, not on the box.
+MemoryMax=2G
+MemorySwapMax=0
+TasksMax=512
+CPUQuota=200%
 
 [Install]
 WantedBy=multi-user.target

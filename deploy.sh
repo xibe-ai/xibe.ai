@@ -107,6 +107,19 @@ sudo rsync -a --delete "$PROJECT/out/" "$DEV_WEBROOT/"
 sudo chown -R http:http "$DEV_WEBROOT" 2>/dev/null || sudo chown -R nginx:nginx "$DEV_WEBROOT" 2>/dev/null || true
 
 echo "==> Syncing nginx vhost (includes stats + analytics subdomains)"
+# The stats feed's token (see the top of ${DOMAIN}.nginx): made once, kept on
+# the box only.
+if ! sudo test -s /etc/nginx/stats-ws-token.map; then
+  printf 'default "%s";\n' "$(head -c 24 /dev/urandom | od -An -tx1 | tr -d ' \n')" \
+    | sudo install -m 600 /dev/stdin /etc/nginx/stats-ws-token.map
+fi
+# Keep the vhosts that are serving now: a config nginx rejects must not stay
+# installed, or the next nginx restart (a reboot, a package update) takes
+# every site down with it.
+NGX_BACKUP=$(sudo mktemp -d)
+for f in "${DOMAIN}" "dev.${DOMAIN}" agentty.org; do
+  sudo cp -a "/etc/nginx/sites-available/$f" "$NGX_BACKUP/" 2>/dev/null || true
+done
 sudo cp "$PROJECT/${DOMAIN}.nginx" "/etc/nginx/sites-available/${DOMAIN}"
 sudo ln -sf "/etc/nginx/sites-available/${DOMAIN}" "/etc/nginx/sites-enabled/${DOMAIN}"
 sudo cp "$PROJECT/deploy/dev.${DOMAIN}.nginx" "/etc/nginx/sites-available/dev.${DOMAIN}"
@@ -116,7 +129,13 @@ sudo ln -sf "/etc/nginx/sites-available/dev.${DOMAIN}" "/etc/nginx/sites-enabled
 sudo cp "$PROJECT/deploy/agentty.org.nginx" /etc/nginx/sites-available/agentty.org
 sudo ln -sf /etc/nginx/sites-available/agentty.org /etc/nginx/sites-enabled/agentty.org
 sudo rm -f /etc/nginx/sites-enabled/dev.agentty.org
-sudo nginx -t
+if ! sudo nginx -t; then
+  echo "!! nginx rejected the new config; putting the previous vhosts back" >&2
+  sudo cp -a "$NGX_BACKUP"/. /etc/nginx/sites-available/
+  sudo rm -rf "$NGX_BACKUP"
+  exit 1
+fi
+sudo rm -rf "$NGX_BACKUP"
 sudo systemctl reload nginx
 
 echo "==> Notifying IndexNow (Bing/DuckDuckGo/Yandex) of the current sitemap"
