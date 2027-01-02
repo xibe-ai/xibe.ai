@@ -414,7 +414,7 @@ Object.assign(CLIPS, {
 
   "prose-width": set("Prose width: 48", { prose_width: 48 }, [{ final: LONG_ANSWER }],
     ASK("why is resolve slow?"), [{ at: "end", has: "round-trips" }]),
-  "compact-turns": set("Compact turns", { compact_turns: true }, ANSWER("Done."),
+  "compact-turns": set("Compact layout", { compact_turns: true }, ANSWER("Done."),
     [...ASK("run the tests", 50), ...say("show the diff", 50), ...say("commit it", 50)], [{ at: "end", has: "commit it" }]),
   "thread-preview-off": {
     ...CLIPS["thread-list"], title: "Thread preview: off", on: [], ui: { thread_preview: false },
